@@ -1,0 +1,15 @@
+diff --git a/src/vs/workbench/services/themes/browser/workbenchThemeService.ts b/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
+index 5ad7b04e..6f55b12e 100644
+--- a/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
++++ b/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
+@@ -170,6 +170,10 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
+ 		themeData.setCustomizations(this.settings);
+ 		this.applyTheme(themeData, undefined, true);
+ 		this._register(sizeService.onDidChangeSizes(() => this.updateDynamicCSSRules(this.currentColorTheme)));
++		// Minv: an extension that starts after the theme is applied, like Git once a folder is trusted, registers colors
++		// the theme's CSS variables don't have yet, so its decorations would fall back to plain text.
++		const colorsRegistered = this._register(new RunOnceScheduler(() => this.updateDynamicCSSRules(this.currentColorTheme), 0));
++		this._register(getColorRegistry().onDidChangeSchema(() => colorsRegistered.schedule()));
+ 
+ 		const fileIconData = FileIconThemeData.fromStorageData(this.storageService);
+ 		if (fileIconData) {
