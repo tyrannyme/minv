@@ -1,5 +1,5 @@
 diff --git a/build/gulpfile.vscode.ts b/build/gulpfile.vscode.ts
-index 17cded63..02ee2949 100644
+index b21320a4..4c3462d2 100644
 --- a/build/gulpfile.vscode.ts
 +++ b/build/gulpfile.vscode.ts
 @@ -148,10 +148,6 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
@@ -14,10 +14,10 @@ index 17cded63..02ee2949 100644
  
  		const src = gulp.src(out + '/**', { base: '.' })
 diff --git a/build/next/index.ts b/build/next/index.ts
-index 22b6a733..3ae12643 100644
+index 61f6873e..3ae12643 100644
 --- a/build/next/index.ts
 +++ b/build/next/index.ts
-@@ -104,13 +104,9 @@ const desktopWorkerEntryPoints = [
+@@ -104,15 +104,9 @@ const desktopWorkerEntryPoints = [
  // Desktop workbench and code entry points
  const desktopEntryPoints = [
  	desktopWorkbenchEntryPoint,
@@ -28,10 +28,12 @@ index 22b6a733..3ae12643 100644
  	'vs/platform/terminal/node/ptyHostMain',
 -	'vs/platform/agentHost/node/agentHostMain',
 -	'vs/platform/agentHost/node/diffWorkerMain',
+-	'vs/platform/agentHost/node/copilot/extensionHost/agentHostExtensionBootstrap',
+-	'vs/platform/agentHost/node/copilot/extensionHost/agentHostExtensionApi',
  	'vs/workbench/api/node/extensionHostProcess',
  ];
  
-@@ -118,7 +114,6 @@ const codeEntryPoints = [
+@@ -120,7 +114,6 @@ const codeEntryPoints = [
  	'vs/code/node/cliProcessMain',
  	'vs/code/electron-utility/sharedProcess/sharedProcessMain',
  	'vs/code/electron-browser/workbench/workbench',
@@ -39,7 +41,7 @@ index 22b6a733..3ae12643 100644
  ];
  
  // Additional web-only entry points (CDN build only, not in server-web)
-@@ -138,8 +133,6 @@ const serverEntryPoints = [
+@@ -140,8 +133,6 @@ const serverEntryPoints = [
  	'vs/workbench/api/node/extensionHostProcess',
  	'vs/platform/files/node/watcher/watcherMain',
  	'vs/platform/terminal/node/ptyHostMain',
@@ -48,7 +50,7 @@ index 22b6a733..3ae12643 100644
  ];
  
  /**
-@@ -192,8 +185,6 @@ function getCssBundleEntryPointsForTarget(target: BuildTarget): Set<string> {
+@@ -194,8 +185,6 @@ function getCssBundleEntryPointsForTarget(target: BuildTarget): Set<string> {
  			return new Set([
  				desktopWorkbenchEntryPoint,
  				'vs/code/electron-browser/workbench/workbench',
