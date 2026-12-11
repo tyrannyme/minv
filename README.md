@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/tyrannyme/minv/actions/workflows/ci.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/ci/tyrannyme/minv.svg?workflow=ci.yml&amp;branch=main&amp;variant=outline&amp;size=sm&amp;font=geist&amp;mode=dark"><img alt="CI status" src="https://shieldcn.dev/github/ci/tyrannyme/minv.svg?workflow=ci.yml&amp;branch=main&amp;variant=outline&amp;size=sm&amp;font=geist&amp;mode=light"></picture></a>
   <a href="https://github.com/tyrannyme/minv/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/release/tyrannyme/minv.svg?variant=outline&amp;size=sm&amp;font=geist&amp;mode=dark"><img alt="Latest release" src="https://shieldcn.dev/github/release/tyrannyme/minv.svg?variant=outline&amp;size=sm&amp;font=geist&amp;mode=light"></picture></a>
-  <a href="fork/upstream.json"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Code--OSS-1.148.0.svg?variant=outline&amp;size=sm&amp;font=geist&amp;mode=dark"><img alt="Based on Code-OSS 1.148.0" src="https://shieldcn.dev/badge/Code--OSS-1.148.0.svg?variant=outline&amp;size=sm&amp;font=geist&amp;mode=light"></picture></a>
+  <a href="fork/upstream.json"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Code--OSS-1.150.0.svg?variant=outline&amp;size=sm&amp;font=geist&amp;mode=dark"><img alt="Based on Code-OSS 1.150.0" src="https://shieldcn.dev/badge/Code--OSS-1.150.0.svg?variant=outline&amp;size=sm&amp;font=geist&amp;mode=light"></picture></a>
   <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/license-MIT.svg?variant=outline&amp;size=sm&amp;font=geist&amp;mode=dark"><img alt="MIT license" src="https://shieldcn.dev/badge/license-MIT.svg?variant=outline&amp;size=sm&amp;font=geist&amp;mode=light"></picture></a>
 </p>
 
@@ -13,7 +13,7 @@
 
 When your agents do the work, you still open an editor now and then: to read a file, look at the changes, commit, check which branch a submodule is on, or read and edit a README. Minv is VS Code with everything else taken out, so it opens fast and stays quiet.
 
-**What's in it:** the Explorer, Quick Open, search, the editor, the integrated terminal, and Source Control with VS Code's own Git (staging, commits, branches, push and pull, the graph). It also renders Markdown previews, highlights TOML with [Taplo](https://github.com/tamasfe/taplo)'s grammar, ships Binaryify's [One Dark Pro](https://github.com/Binaryify/OneDark-Pro) theme beside Minv's own, and shows file icons from Philipp Kief's [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme). Every submodule's branch shows in the Repositories list, and Minv opens up to 256 submodules where VS Code stops at 10.
+**What's in it:** the Explorer, Quick Open, search, the editor, the integrated terminal, and Source Control with VS Code's own Git (staging, commits, branches, push and pull, the graph). It also renders Markdown previews, opens PDFs, highlights TOML with [Taplo](https://github.com/tamasfe/taplo)'s grammar, ships Binaryify's [One Dark Pro](https://github.com/Binaryify/OneDark-Pro) theme beside Minv's own, and shows file icons from Philipp Kief's [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme). Every submodule's branch shows in the Repositories list, and Minv opens up to 256 submodules where VS Code stops at 10.
 
 **What's taken out:** debugging, testing, AI chat, agents and the Agents window, inline completions, the integrated browser, accounts and settings sync, remote development, the extension marketplace, notebooks, language servers, welcome pages and surveys. There's no telemetry.
 
@@ -44,7 +44,7 @@ Linux and Windows on x64, and you need Git installed. Minv keeps its settings in
 
 ## Build
 
-You need Node.js 24.22.1, pnpm (the version Code-OSS pins in its `packageManager`), Git, a C/C++ toolchain, and the X11 keyboard, libsecret and Kerberos development headers (`libxkbfile-devel libsecret-devel krb5-devel` on Fedora, `libxkbfile-dev libsecret-1-dev libkrb5-dev` on Debian and Ubuntu).
+You need Node.js 24.22.3, pnpm (the version Code-OSS pins in its `packageManager`), Git, a C/C++ toolchain, and the X11 keyboard, libsecret and Kerberos development headers (`libxkbfile-devel libsecret-devel krb5-devel` on Fedora, `libxkbfile-dev libsecret-1-dev libkrb5-dev` on Debian and Ubuntu).
 
 ```sh
 npm run setup      # fetch the pinned Code-OSS source, apply Minv's changes, install its dependencies
