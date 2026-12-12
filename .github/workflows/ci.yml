@@ -48,7 +48,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libxkbfile-dev libsecret-1-dev libkrb5-dev xvfb fakeroot rpm dpkg-dev python-is-python3
+          sudo apt-get install -y -qq libxkbfile-dev libsecret-1-dev libkrb5-dev xvfb fakeroot rpm dpkg-dev python-is-python3 file binutils
           # Electron's renderer sandbox needs unprivileged user namespaces.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
@@ -75,6 +75,9 @@ jobs:
           pnpm run preinstall
           pnpm install --frozen-lockfile
 
+      - name: Check removed workbench contributions
+        run: node scripts/check-contributions.mjs
+
       - name: Build
         working-directory: .upstream/build
         env:
@@ -85,10 +88,7 @@ jobs:
         run: |
           mkdir -p build
           git init -q -b main /tmp/smoke && git -C /tmp/smoke -c user.name=ci -c user.email=ci@minv.invalid commit -q --allow-empty -m init
-          node scripts/fork-capture.mjs /tmp/smoke build/smoke.png --app=.upstream/VSCode-linux-x64/minv --wait=8000 \
-            --eval="document.querySelector('.statusbar')?.innerText" | tee build/smoke.log
-          grep -q '^Workbench painted' build/smoke.log
-          grep -q 'eval:.*main' build/smoke.log
+          node scripts/fork-capture.mjs /tmp/smoke build/smoke.png --app=.upstream/VSCode-linux-x64/minv --smoke |& tee build/smoke.log
 
       - name: Install appimagetool
         run: |
@@ -103,29 +103,44 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: 1
         run: node scripts/fork-package.mjs
 
+      - name: Extract and smoke test the Linux archive
+        run: |
+          tar xzf build/release/minv-linux-x64.tar.gz -C build
+          app=build/minv-linux-x64
+          cli=$app/bin/minv
+          version=$(node -p "require('./package.json').version")
+          test "$("$cli" --version)" = "$(printf '%s\n%s\nx64' "$version" "$(git rev-parse HEAD)")"
+          "$cli" --help > build/smoke-help.log
+          if grep -Eq -- '--agents|--sessions|^ *(agent|serve-web|tunnel|chat) +' build/smoke-help.log; then
+            echo "::error::Help lists an unsupported command"
+            exit 1
+          fi
+          for arg in --agents --sessions agent tunnel serve-web chat; do
+            if timeout 10 "$cli" "$arg" --help > build/smoke-cli.log 2>&1; then
+              echo "::error::Unexpected success for $arg"
+              exit 1
+            fi
+            grep -F 'not supported in Minv' build/smoke-cli.log
+          done
+          if LC_ALL=C grep -aEq '/[/*][#@][[:blank:]]*sourceMappingURL=' "$app/resources/app/node_modules.asar"; then
+            echo "::error::Packaged dependencies still reference source maps"
+            exit 1
+          fi
+          node scripts/fork-capture.mjs /tmp/smoke build/smoke-archive.png --app="$app/minv" --smoke |& tee build/smoke-archive.log
+
+      - name: Check glibc floor
+        run: bash scripts/check-glibc.sh build/minv-linux-x64
+
       - name: Smoke test the AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1
-        run: |
-          node scripts/fork-capture.mjs /tmp/smoke build/smoke-appimage.png --app=build/release/minv-linux-x64.AppImage --wait=5000 \
-            --eval="document.querySelector('.statusbar')?.innerText" | tee build/smoke-appimage.log
-          grep -q 'eval:.*main' build/smoke-appimage.log
-
-      - name: Check glibc floor
-        run: |
-          # Fails if anything shipped needs a newer glibc than the 2.28 sysroot provides.
-          floor=$( { find .upstream/VSCode-linux-x64 -name '*.node'; echo .upstream/VSCode-linux-x64/minv; } | xargs objdump -T \
-            | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
-          echo "Highest glibc symbol: ${floor}"
-          [ "$(printf '%s\n' "${floor#GLIBC_}" 2.28 | sort -V | tail -1)" = 2.28 ]
+        run: node scripts/fork-capture.mjs /tmp/smoke build/smoke-appimage.png --app=build/release/minv-linux-x64.AppImage --smoke |& tee build/smoke-appimage.log
 
       - name: Install and smoke test the .deb
         run: |
           sudo apt-get install -y -qq ./build/release/minv-linux-x64.deb
           dpkg -s minv | grep -E '^(Version|Depends)'
-          node scripts/fork-capture.mjs /tmp/smoke build/smoke-deb.png --app=/usr/share/minv/minv --wait=5000 \
-            --eval="document.querySelector('.statusbar')?.innerText" | tee build/smoke-deb.log
-          grep -q 'eval:.*main' build/smoke-deb.log
+          node scripts/fork-capture.mjs /tmp/smoke build/smoke-deb.png --app=/usr/share/minv/minv --smoke |& tee build/smoke-deb.log
           sudo apt-get remove -y -qq minv
 
       - name: Install the .rpm on Fedora
@@ -194,10 +209,8 @@ jobs:
           if (-not (Test-Path $app)) { throw "Minv.exe was not installed" }
           git init -q -b main "$env:RUNNER_TEMP\smoke"
           git -C "$env:RUNNER_TEMP\smoke" -c user.name=ci -c user.email=ci@minv.invalid commit -q --allow-empty -m init
-          node scripts/fork-capture.mjs "$env:RUNNER_TEMP\smoke" build\smoke-win.png "--app=$app" --wait=8000 `
-            "--eval=document.querySelector('.statusbar')?.innerText" | Tee-Object build\smoke-win.log
-          if (-not (Select-String -Quiet -Path build\smoke-win.log -Pattern '^Workbench painted')) { throw "The workbench did not paint" }
-          if (-not (Select-String -Quiet -Path build\smoke-win.log -Pattern 'eval:.*main')) { throw "Git status did not show in the status bar" }
+          node scripts/fork-capture.mjs "$env:RUNNER_TEMP\smoke" build\smoke-win.png "--app=$app" --smoke 2>&1 | Tee-Object build\smoke-win.log
+          if ($LASTEXITCODE -ne 0) { throw "Minv smoke test failed" }
 
       - name: Upload smoke evidence
         if: always()
