@@ -1,20 +1,131 @@
-diff --git a/src/vs/workbench/services/extensions/common/extensionHostManager.ts b/src/vs/workbench/services/extensions/common/extensionHostManager.ts
-index 4c249c2a..3c2781e8 100644
---- a/src/vs/workbench/services/extensions/common/extensionHostManager.ts
-+++ b/src/vs/workbench/services/extensions/common/extensionHostManager.ts
-@@ -311,8 +311,13 @@ export class ExtensionHostManager extends Disposable implements IExtensionHostMa
- 			throw new Error(`Missing IExtensionHostProxy!`);
- 		}
+diff --git a/src/vs/workbench/api/browser/extensionHost.contribution.ts b/src/vs/workbench/api/browser/extensionHost.contribution.ts
+index 1af49564..7b1261d9 100644
+--- a/src/vs/workbench/api/browser/extensionHost.contribution.ts
++++ b/src/vs/workbench/api/browser/extensionHost.contribution.ts
+@@ -50,7 +50,6 @@ import './mainThreadLanguages.js';
+ import './mainThreadLogService.js';
+ import './mainThreadMessageService.js';
+ import './mainThreadManagedSockets.js';
+-import './mainThreadBrowserTunnelProxy.js';
+ import './mainThreadOutputService.js';
+ import './mainThreadProgress.js';
+ import './mainThreadQuickDiff.js';
+@@ -59,7 +58,6 @@ import './mainThreadQuickOpen.js';
+ import './mainThreadRemoteConnectionData.js';
+ import './mainThreadRemoteAgentHosts.js';
+ import './mainThreadSaveParticipant.js';
+-import './mainThreadSpeech.js';
+ import './mainThreadEditSessionIdentityParticipant.js';
+ import './mainThreadSCM.js';
+ import './mainThreadSearch.js';
+@@ -84,15 +82,12 @@ import './mainThreadNotebookKernels.js';
+ import './mainThreadNotebookDocumentsAndEditors.js';
+ import './mainThreadNotebookRenderers.js';
+ import './mainThreadNotebookSaveParticipant.js';
+-import './mainThreadInteractive.js';
+ import './mainThreadTask.js';
+ import './mainThreadLabelService.js';
+ import './mainThreadTunnelService.js';
+ import './mainThreadAuthentication.js';
+ import './mainThreadTimeline.js';
+-import './mainThreadTesting.js';
+ import './mainThreadSecretState.js';
+-import './mainThreadShare.js';
+ import './mainThreadProfileContentHandlers.js';
+ import './mainThreadAiRelatedInformation.js';
+ import './mainThreadAiEmbeddingVector.js';
+@@ -108,7 +103,6 @@ import './mainThreadChatSessions.js';
+ import './mainThreadDataChannels.js';
+ import './mainThreadMeteredConnection.js';
+ import './mainThreadGitExtensionService.js';
+-import './mainThreadBrowsers.js';
  
--		// Check that no named customers are missing
--		this._rpcProtocol.assertRegistered(mainProxyIdentifiers);
-+		// Minv: features removed from the build leave their customers unregistered. Calls to those
-+		// customers fail one by one; they must not stop the extension host from starting.
-+		try {
-+			this._rpcProtocol.assertRegistered(mainProxyIdentifiers);
-+		} catch (err) {
-+			this._logService.warn(`Extension host started without removed features: ${err instanceof Error ? err.message : err}`);
-+		}
+ export class ExtensionPoints implements IWorkbenchContribution {
  
- 		return extensionHostProxy;
+diff --git a/src/vs/workbench/api/browser/mainThreadExtensionService.ts b/src/vs/workbench/api/browser/mainThreadExtensionService.ts
+index 4cfaf6a5..29f24bb4 100644
+--- a/src/vs/workbench/api/browser/mainThreadExtensionService.ts
++++ b/src/vs/workbench/api/browser/mainThreadExtensionService.ts
+@@ -54,8 +54,17 @@ export class MainThreadExtensionService implements MainThreadExtensionServiceSha
+ 		internalExtHostContext._setExtensionHostProxy(
+ 			new ExtensionHostProxy(extHostContext.getProxy(ExtHostContext.ExtHostExtensionService))
+ 		);
+-		// eslint-disable-next-line local/code-no-any-casts, @typescript-eslint/no-explicit-any
+-		internalExtHostContext._setAllMainProxyIdentifiers(Object.keys(MainContext).map((key) => (<any>MainContext)[key]));
++		// Minv: only exempt the six customers omitted from extensionHost.contribution.
++		// Keep the normal extension-host assertion for every other proxy.
++		const omitted = new Set([
++			MainContext.MainThreadBrowserTunnelProxy,
++			MainContext.MainThreadBrowsers,
++			MainContext.MainThreadSpeech,
++			MainContext.MainThreadInteractive,
++			MainContext.MainThreadTesting,
++			MainContext.MainThreadShare,
++		].map(id => id.sid));
++		internalExtHostContext._setAllMainProxyIdentifiers(Object.values(MainContext).filter(id => !omitted.has(id.sid)));
  	}
+ 
+ 	public dispose(): void {
+diff --git a/src/vs/workbench/contrib/accessibility/browser/accessibility.contribution.ts b/src/vs/workbench/contrib/accessibility/browser/accessibility.contribution.ts
+index 5cc5cd3d..599aa91d 100644
+--- a/src/vs/workbench/contrib/accessibility/browser/accessibility.contribution.ts
++++ b/src/vs/workbench/contrib/accessibility/browser/accessibility.contribution.ts
+@@ -4,14 +4,13 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
+-import { DynamicSpeechAccessibilityConfiguration, registerAccessibilityConfiguration } from './accessibilityConfiguration.js';
++import { registerAccessibilityConfiguration } from './accessibilityConfiguration.js';
+ import { WorkbenchPhase, registerWorkbenchContribution2 } from '../../../common/contributions.js';
+ import { UnfocusedViewDimmingContribution } from './unfocusedViewDimmingContribution.js';
+ import { AccessibilityStatus } from './accessibilityStatus.js';
+ import { EditorAccessibilityHelpContribution } from './editorAccessibilityHelp.js';
+ import { SaveAccessibilitySignalContribution } from '../../accessibilitySignals/browser/saveAccessibilitySignal.js';
+ import { DiffEditorActiveAnnouncementContribution } from '../../accessibilitySignals/browser/openDiffEditorAnnouncement.js';
+-import { SpeechAccessibilitySignalContribution } from '../../speech/browser/speechAccessibilitySignal.js';
+ import { AccessibleViewInformationService, IAccessibleViewInformationService } from '../../../services/accessibility/common/accessibleViewInformationService.js';
+ import { IAccessibleViewService } from '../../../../platform/accessibility/browser/accessibleView.js';
+ import { AccessibleViewService } from './accessibleView.js';
+@@ -31,6 +30,4 @@ registerWorkbenchContribution2(AccesibleViewContributions.ID, AccesibleViewContr
+ registerWorkbenchContribution2(AccessibilityStatus.ID, AccessibilityStatus, WorkbenchPhase.BlockRestore);
+ registerWorkbenchContribution2(ExtensionAccessibilityHelpDialogContribution.ID, ExtensionAccessibilityHelpDialogContribution, WorkbenchPhase.BlockRestore);
+ registerWorkbenchContribution2(SaveAccessibilitySignalContribution.ID, SaveAccessibilitySignalContribution, WorkbenchPhase.AfterRestored);
+-registerWorkbenchContribution2(SpeechAccessibilitySignalContribution.ID, SpeechAccessibilitySignalContribution, WorkbenchPhase.AfterRestored);
+ registerWorkbenchContribution2(DiffEditorActiveAnnouncementContribution.ID, DiffEditorActiveAnnouncementContribution, WorkbenchPhase.AfterRestored);
+-registerWorkbenchContribution2(DynamicSpeechAccessibilityConfiguration.ID, DynamicSpeechAccessibilityConfiguration, WorkbenchPhase.AfterRestored);
+diff --git a/src/vs/workbench/contrib/chat/browser/chatDefaultPresentation.contribution.ts b/src/vs/workbench/contrib/chat/browser/chatDefaultPresentation.contribution.ts
+index 3930395a..7e91a5e4 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatDefaultPresentation.contribution.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatDefaultPresentation.contribution.ts
+@@ -3,31 +3,11 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { Disposable } from '../../../../base/common/lifecycle.js';
+-import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
+ import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
+-import { registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+-import { ClipboardImageContextValuePick, FileContextValuePick } from './actions/chatContext.js';
+-import { IChatContextPickService } from './attachments/chatContextPickService.js';
+ import { IChatEditPresentationService } from './widget/chatContentParts/chatEditPresentation.js';
+ import { DefaultChatEditPresentationService } from './widget/chatContentParts/defaultChatEditPresentation.js';
+ import { IChatAttachmentWidgetRegistry } from './attachments/chatAttachmentWidgetRegistry.js';
+ import { DefaultChatAttachmentWidgetRegistry } from './attachments/defaultChatAttachmentWidgetRegistry.js';
+-import { ScreenshotContextContribution } from './actions/chatScreenshotContextPicker.js';
+ 
+ registerSingleton(IChatEditPresentationService, DefaultChatEditPresentationService, InstantiationType.Delayed);
+ registerSingleton(IChatAttachmentWidgetRegistry, DefaultChatAttachmentWidgetRegistry, InstantiationType.Delayed);
+-registerWorkbenchContribution2('chat.screenshotContext', ScreenshotContextContribution, WorkbenchPhase.AfterRestored);
+-
+-class ChatAttachmentContextContribution extends Disposable {
+-	constructor(
+-		@IInstantiationService instantiationService: IInstantiationService,
+-		@IChatContextPickService contextPickService: IChatContextPickService,
+-	) {
+-		super();
+-		this._register(contextPickService.registerChatContextItem(instantiationService.createInstance(ClipboardImageContextValuePick, true)));
+-		this._register(contextPickService.registerChatContextItem(instantiationService.createInstance(FileContextValuePick)));
+-	}
+-}
+-
+-registerWorkbenchContribution2('chat.attachmentContext', ChatAttachmentContextContribution, WorkbenchPhase.AfterRestored);

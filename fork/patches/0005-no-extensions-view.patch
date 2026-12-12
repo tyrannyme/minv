@@ -1,67 +1,24 @@
-diff --git a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
-index 318a83fa..51aeaa5d 100644
---- a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
-+++ b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
-@@ -7,7 +7,6 @@ import { IAction } from '../../../../base/common/actions.js';
- import { CancellationToken } from '../../../../base/common/cancellation.js';
- import { onUnexpectedError } from '../../../../base/common/errors.js';
- import { Event } from '../../../../base/common/event.js';
--import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
- import { mnemonicButtonLabel } from '../../../../base/common/labels.js';
- import { Disposable, DisposableStore, IDisposable, isDisposable } from '../../../../base/common/lifecycle.js';
- import { Schemas } from '../../../../base/common/network.js';
-@@ -46,7 +45,7 @@ import { IUriIdentityService } from '../../../../platform/uriIdentity/common/uri
- import { IUserDataProfilesService } from '../../../../platform/userDataProfile/common/userDataProfile.js';
- import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../browser/editor.js';
- import { Extensions as ConfigurationMigrationExtensions, IConfigurationMigrationRegistry } from '../../../common/configuration.js';
--import { IsSessionsWindowContext, ResourceContextKey, WorkbenchStateContext } from '../../../common/contextkeys.js';
-+import { ResourceContextKey, WorkbenchStateContext } from '../../../common/contextkeys.js';
- import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
- import { EditorExtensions } from '../../../common/editor.js';
- import { IViewContainersRegistry, Extensions as ViewContainerExtensions, ViewContainerLocation } from '../../../common/views.js';
-@@ -114,10 +113,8 @@ export const VIEW_CONTAINER = Registry.as<IViewContainersRegistry>(ViewContainer
- 	{
- 		id: VIEWLET_ID,
- 		title: localize2('extensions', "Extensions"),
--		openCommandActionDescriptor: {
-+		openCommandActionDescriptor: { // Minv: no View menu entry or keybinding
- 			id: VIEWLET_ID,
--			mnemonicTitle: localize({ key: 'miViewExtensions', comment: ['&& denotes a mnemonic'] }, "E&&xtensions"),
--			keybindings: { primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyX },
- 			order: 4,
- 		},
- 		ctorDescriptor: new SyncDescriptor(ExtensionsViewPaneContainer),
-@@ -125,6 +122,7 @@ export const VIEW_CONTAINER = Registry.as<IViewContainersRegistry>(ViewContainer
- 		order: 4,
- 		rejectAddedViews: true,
- 		alwaysUseContainerInfo: true,
-+		hideIfEmpty: true, // Minv: no marketplace, no Extensions view
- 	}, ViewContainerLocation.Sidebar);
+diff --git a/src/vs/workbench/workbench.common.main.ts b/src/vs/workbench/workbench.common.main.ts
+index e9f2ff80..7f1f2ae2 100644
+--- a/src/vs/workbench/workbench.common.main.ts
++++ b/src/vs/workbench/workbench.common.main.ts
+@@ -331,9 +331,16 @@ import './contrib/mediaPreview/browser/mediaPreview.contribution.js';
+ // External Uri Opener
+ import './contrib/externalUriOpener/common/externalUriOpener.contribution.js';
  
- Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
-@@ -642,24 +640,7 @@ class ExtensionsContributions extends Disposable implements IWorkbenchContributi
+-// Extensions Management
+-import './contrib/extensions/browser/extensions.contribution.js';
+-import './contrib/extensions/browser/extensionsViewlet.js';
++// Minv needs extension management for bundled extensions, without the gallery UI.
++import { IExtensionRecommendationNotificationService } from '../platform/extensionRecommendations/common/extensionRecommendations.js';
++import { IExtensionRecommendationsService } from './services/extensionRecommendations/common/extensionRecommendations.js';
++import { IExtensionsWorkbenchService } from './contrib/extensions/common/extensions.js';
++import { ExtensionRecommendationNotificationService } from './contrib/extensions/browser/extensionRecommendationNotificationService.js';
++import { ExtensionRecommendationsService } from './contrib/extensions/browser/extensionRecommendationsService.js';
++import { ExtensionsWorkbenchService } from './contrib/extensions/browser/extensionsWorkbenchService.js';
++registerSingleton(IExtensionsWorkbenchService, ExtensionsWorkbenchService, InstantiationType.Eager);
++registerSingleton(IExtensionRecommendationNotificationService, ExtensionRecommendationNotificationService, InstantiationType.Delayed);
++registerSingleton(IExtensionRecommendationsService, ExtensionRecommendationsService, InstantiationType.Eager);
  
- 	// Global actions
- 	private registerGlobalActions(): void {
--		this._register(MenuRegistry.appendMenuItem(MenuId.MenubarPreferencesMenu, {
--			command: {
--				id: VIEWLET_ID,
--				title: localize({ key: 'miPreferencesExtensions', comment: ['&& denotes a mnemonic'] }, "&&Extensions")
--			},
--			group: '2_configuration',
--			order: 3,
--			when: IsSessionsWindowContext.negate()
--		}));
--		this._register(MenuRegistry.appendMenuItem(MenuId.GlobalActivity, {
--			command: {
--				id: VIEWLET_ID,
--				title: localize('showExtensions', "Extensions")
--			},
--			group: '2_configuration',
--			order: 3
--		}));
--
-+		// Minv: no Extensions entries in File > Preferences or the Manage menu.
- 		this.registerExtensionAction({
- 			id: 'workbench.extensions.action.focusExtensionsView',
- 			title: localize2('focusExtensions', 'Focus on Extensions View'),
+ // Output View
+ import './contrib/output/browser/output.contribution.js';

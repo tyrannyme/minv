@@ -1,0 +1,109 @@
+diff --git a/src/vs/code/electron-main/app.ts b/src/vs/code/electron-main/app.ts
+index c9661c6d..7aac8a7d 100644
+--- a/src/vs/code/electron-main/app.ts
++++ b/src/vs/code/electron-main/app.ts
+@@ -137,8 +137,6 @@ import { createLocalPtyChannel } from '../../platform/terminal/common/localPtyCh
+ import { ElectronPtyHostStarter } from '../../platform/terminal/electron-main/electronPtyHostStarter.js';
+ import { PtyHostService } from '../../platform/terminal/node/ptyHostService.js';
+ import { parseExternalOpenSessionLinkUri } from '../../platform/agentHost/common/openSessionLink.js';
+-import { ElectronAgentHostStarter } from '../../platform/agentHost/electron-main/electronAgentHostStarter.js';
+-import { AgentHostProcessManager } from '../../platform/agentHost/node/agentHostService.js';
+ import { NODE_REMOTE_RESOURCE_CHANNEL_NAME, NODE_REMOTE_RESOURCE_IPC_METHOD_NAME, NodeRemoteResourceResponse, NodeRemoteResourceRouter } from '../../platform/remote/common/electronRemoteResources.js';
+ import { Lazy } from '../../base/common/lazy.js';
+ import { IAuxiliaryWindowsMainService } from '../../platform/auxiliaryWindow/electron-main/auxiliaryWindows.js';
+@@ -760,17 +758,6 @@ export class CodeApplication extends Disposable {
+ 		// Error telemetry
+ 		appInstantiationService.invokeFunction(accessor => this._register(new ErrorTelemetry(accessor.get(ILogService), accessor.get(ITelemetryService))));
+ 
+-		// Agent Host
+-		// Always instantiate the starter + manager. They are cheap (the
+-		// constructors only register an IPC listener and emitters) and the agent
+-		// host utility process is spawned lazily on the first window connection
+-		// request. The renderer only requests a connection when the runtime is
+-		// available and AI features are enabled there, which the main process
+-		// cannot fully observe.
+-		const agentHostStarter = appInstantiationService.createInstance(ElectronAgentHostStarter, { machineId, sqmId, devDeviceId });
+-		// This manager self-disposes after its lifecycle join; CodeApplication disposes before later shutdown listeners run.
+-		const agentHostProcessManager = appInstantiationService.createInstance(AgentHostProcessManager, agentHostStarter, process.platform);
+-
+ 		// Metered connection telemetry
+ 		appInstantiationService.invokeFunction(accessor => {
+ 			(accessor.get(IMeteredConnectionService) as MeteredConnectionMainService).setTelemetryService(accessor.get(ITelemetryService));
+@@ -819,8 +806,7 @@ export class CodeApplication extends Disposable {
+ 			await Promise.all([
+ 				...windows.map(window => window.ready()),
+ 				sharedProcessReady,
+-				appInstantiationService.invokeFunction(accessor => accessor.get(ILocalPtyService).getLatency()),
+-				agentHostProcessManager.start()
++				appInstantiationService.invokeFunction(accessor => accessor.get(ILocalPtyService).getLatency())
+ 			]);
+ 		}
+ 
+diff --git a/src/vs/platform/agentHost/browser/agentHostEnablementService.ts b/src/vs/platform/agentHost/browser/agentHostEnablementService.ts
+index 7f52f4a3..02a3fdd2 100644
+--- a/src/vs/platform/agentHost/browser/agentHostEnablementService.ts
++++ b/src/vs/platform/agentHost/browser/agentHostEnablementService.ts
+@@ -5,7 +5,6 @@
+ 
+ import { Disposable } from '../../../base/common/lifecycle.js';
+ import { derived, IObservable, observableFromEvent } from '../../../base/common/observable.js';
+-import { isWeb } from '../../../base/common/platform.js';
+ import { IConfigurationService } from '../../configuration/common/configuration.js';
+ import { ChatAIDisabledSettingId } from '../../chat/common/chatSettings.js';
+ import { IContextKeyService } from '../../contextkey/common/contextkey.js';
+@@ -48,7 +47,7 @@ class BrowserAgentHostEnablementService extends AgentHostEnablementService {
+ 		@IContextKeyService contextKeyService: IContextKeyService,
+ 		@IManagedSettingsService managedSettingsService: IManagedSettingsService,
+ 	) {
+-		super(!isWeb, configurationService, contextKeyService, managedSettingsService);
++		super(false /* Minv has no agent host runtime */, configurationService, contextKeyService, managedSettingsService);
+ 	}
+ }
+ 
+diff --git a/src/vs/workbench/workbench.desktop.main.ts b/src/vs/workbench/workbench.desktop.main.ts
+index 3f00a5d7..620a03b1 100644
+--- a/src/vs/workbench/workbench.desktop.main.ts
++++ b/src/vs/workbench/workbench.desktop.main.ts
+@@ -96,7 +96,11 @@ import './services/auxiliaryWindow/electron-browser/auxiliaryWindowService.js';
+ import '../platform/extensionManagement/electron-browser/extensionsProfileScannerService.js';
+ import '../platform/sandbox/electron-browser/sandboxHelperService.js';
+ import '../platform/webContentExtractor/electron-browser/webContentExtractorService.js';
+-import './services/agentHost/electron-browser/agentHostService.js';
++// Minv: shared services still consume these APIs, but no agent process or onboarding UI is shipped.
++import { IAgentHostService } from '../platform/agentHost/common/agentService.js';
++import { NullAgentHostService } from '../platform/agentHost/browser/nullAgentHostService.js';
++import { IOnboardingScenarioService } from './contrib/onboarding/common/onboardingScenarioService.js';
++import { OnboardingScenarioService } from './contrib/onboarding/browser/onboardingService.js';
+ import '../platform/agentHost/electron-browser/remoteAgentHostService.js';
+ import '../platform/agentHost/electron-browser/agentHostMcpOAuthMetadataService.js';
+ import '../platform/agentHost/browser/agentHostEnablementService.js';
+@@ -108,6 +112,8 @@ import { InstantiationType, registerSingleton } from '../platform/instantiation/
+ import { IUserDataInitializationService, UserDataInitializationService } from './services/userData/browser/userDataInit.js';
+ import { SyncDescriptor } from '../platform/instantiation/common/descriptors.js';
+ 
++registerSingleton(IAgentHostService, NullAgentHostService, InstantiationType.Delayed);
++registerSingleton(IOnboardingScenarioService, OnboardingScenarioService, InstantiationType.Delayed);
+ registerSingleton(IUserDataInitializationService, new SyncDescriptor(UserDataInitializationService, [[]], true));
+ 
+ 
+diff --git a/src/vs/platform/agentHost/browser/nullAgentHostService.ts b/src/vs/platform/agentHost/browser/nullAgentHostService.ts
+index 50d75445..d7ea86de 100644
+--- a/src/vs/platform/agentHost/browser/nullAgentHostService.ts
++++ b/src/vs/platform/agentHost/browser/nullAgentHostService.ts
+@@ -46,7 +46,15 @@ export class NullAgentHostService implements IAgentHostService {
+ 
+ 	readonly initializeResult: IObservable<InitializeResult | undefined> = constObservable(undefined);
+ 
+-	get rootState(): IAgentSubscription<RootState> { return notSupported(); }
++	// Minv: desktop consumers observe the root even when no host is connected.
++	private readonly emptyRoot: IAgentSubscription<RootState> = {
++		value: undefined,
++		verifiedValue: undefined,
++		onDidChange: Event.None,
++		onWillApplyAction: Event.None,
++		onDidApplyAction: Event.None,
++	};
++	get rootState(): IAgentSubscription<RootState> { return this.emptyRoot; }
+ 
+ 	getSubscription<T extends StateComponents>(_kind: T, _resource: URI, _owner: string): IReference<IAgentSubscription<ComponentToState[T]>> { return notSupported(); }
+ 	getSubscriptionUnmanaged<T extends StateComponents>(_kind: T, _resource: URI): IAgentSubscription<ComponentToState[T]> | undefined { return undefined; }

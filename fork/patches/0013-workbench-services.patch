@@ -1,0 +1,181 @@
+diff --git a/src/vs/workbench/api/browser/mainThreadChatSessions.ts b/src/vs/workbench/api/browser/mainThreadChatSessions.ts
+index 959b0879..2e3774a2 100644
+--- a/src/vs/workbench/api/browser/mainThreadChatSessions.ts
++++ b/src/vs/workbench/api/browser/mainThreadChatSessions.ts
+@@ -24,7 +24,7 @@ import { hasValidDiff, IAgentSession } from '../../contrib/chat/browser/agentSes
+ import { IAgentSessionsService } from '../../contrib/chat/browser/agentSessions/agentSessionsService.js';
+ import { commitChatSession } from '../../contrib/chat/browser/chatSessions/chatSessionCommit.js';
+ import { getInProgressSessionDescription } from '../../contrib/chat/browser/chatSessions/chatSessionDescription.js';
+-import { getSessionStatusForModel } from '../../contrib/chat/browser/chatSessions/chatSessions.contribution.js';
++import { getSessionStatusForModel } from '../../contrib/chat/browser/chatSessions/chatSessions.js';
+ import { IChatRequestVariableEntry } from '../../contrib/chat/common/attachments/chatVariableEntries.js';
+ import { IChatContentInlineReference, IChatDetail, IChatProgress, IChatService, IChatSessionTiming } from '../../contrib/chat/common/chatService/chatService.js';
+ import { ChatSessionOptionsMap, ChatSessionStatus, IChatNewSessionRequest, IChatSession, IChatSessionContentProvider, IChatSessionHistoryItem, IChatSessionItem, IChatSessionItemController, IChatSessionItemsDelta, IChatSessionProviderOptionGroup, IChatSessionProviderOptionItem, IChatSessionRequestHistoryItem, IChatSessionsService, ReadonlyChatSessionOptionsMap } from '../../contrib/chat/common/chatSessionsService.js';
+diff --git a/src/vs/workbench/contrib/chat/browser/actions/chatContinueInAction.ts b/src/vs/workbench/contrib/chat/browser/actions/chatContinueInAction.ts
+index 2f97e56d..bcc58fc3 100644
+--- a/src/vs/workbench/contrib/chat/browser/actions/chatContinueInAction.ts
++++ b/src/vs/workbench/contrib/chat/browser/actions/chatContinueInAction.ts
+@@ -44,7 +44,7 @@ import { IAgentSessionsService } from '../agentSessions/agentSessionsService.js'
+ import { IChatWidget, IChatWidgetService, isIChatViewViewContext } from '../chat.js';
+ import { IChatRequestPasteVariableEntry, toPasteVariableEntry } from '../../common/attachments/chatVariableEntries.js';
+ import { getChatSessionType } from '../../common/model/chatUri.js';
+-import { ChatSessionPosition, getResourceForNewChatSession, openChatSession, openChatSessionAndSend } from '../chatSessions/chatSessions.contribution.js';
++import { ChatSessionPosition, getResourceForNewChatSession, openChatSession, openChatSessionAndSend } from '../chatSessions/chatSessions.js';
+ import { createImportedConversationStats, importedConversationPrimaryFolder, importedTurnsFromChatModel, resolveImportedCopilotModel, type IImportedConversationStats } from '../agentSessions/agentHost/importLocalConversationToAgentSession.js';
+ import { IHistoryService } from '../../../../services/history/common/history.js';
+ import { IAgentHostImportConversationStore } from '../agentSessions/agentHost/agentHostImportConversationStore.js';
+diff --git a/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostPolicyContinuationEditor.ts b/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostPolicyContinuationEditor.ts
+index 2276fc6b..4410cdda 100644
+--- a/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostPolicyContinuationEditor.ts
++++ b/src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostPolicyContinuationEditor.ts
+@@ -9,7 +9,7 @@ import { localize } from '../../../../../../nls.js';
+ import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
+ import { SessionType } from '../../../common/chatSessionsService.js';
+ import { IChatWidget, isIChatViewViewContext } from '../../chat.js';
+-import { ChatSessionPosition, openChatSession } from '../../chatSessions/chatSessions.contribution.js';
++import { ChatSessionPosition, openChatSession } from '../../chatSessions/chatSessions.js';
+ import { IAgentHostPolicyContinuationPresenter } from './agentHostPolicyContinuation.js';
+ 
+ export class EditorAgentHostPolicyContinuationPresenter implements IAgentHostPolicyContinuationPresenter {
+diff --git a/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts b/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts
+index 10336f08..bfb5e96b 100644
+--- a/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts
++++ b/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts
+@@ -148,7 +148,9 @@ import { registerChatTitleActions } from './actions/chatTitleActions.js';
+ import { registerChatToolActions } from './actions/chatToolActions.js';
+ import { ChatTransferContribution } from './actions/chatTransfer.js';
+ import { CONFIGURE_DICTATION_INSTRUCTIONS_ACTION_ID, registerConfigureSpeechInstructionsActions } from './actions/configureVoiceInstructionsAction.js';
+-import './agentSessions/agentSessions.contribution.js';
++// Minv: keep the session models used by shared services, without their actions.
++import { AgentSessionsService, IAgentSessionsService } from './agentSessions/agentSessionsService.js';
++import { ChatSessionsService } from './chatSessions/chatSessions.js';
+ // Registers the chat resources setting, and the contribution point before extensions are read.
+ import './chatResources/chatResources.js';
+ import './chatResources/chatResourceContributions.js';
+@@ -3539,6 +3541,8 @@ registerSingleton(IChatTerminalOutputTextModelService, ChatTerminalOutputTextMod
+ registerSingleton(IChatSpeechToTextService, ChatSpeechToTextService, InstantiationType.Eager);
+ registerSingleton(IVoiceCodeTranscriptionClient, VoiceCodeTranscriptionClient, InstantiationType.Delayed);
+ registerSingleton(IChatTransferService, ChatTransferService, InstantiationType.Delayed);
++registerSingleton(IAgentSessionsService, AgentSessionsService, InstantiationType.Delayed);
++registerSingleton(IChatSessionsService, ChatSessionsService, InstantiationType.Delayed);
+ registerSingleton(IChatService, ChatService, InstantiationType.Delayed);
+ registerSingleton(IChatWidgetService, ChatWidgetService, InstantiationType.Delayed);
+ registerSingleton(IChatViewHostService, ChatViewHostService, InstantiationType.Delayed);
+diff --git a/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts b/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.ts
+similarity index 99%
+copy from src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts
+copy to src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.ts
+index 4292207c..8e33acec 100644
+--- a/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts
++++ b/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.ts
+@@ -18,7 +18,6 @@ import { localize, localize2 } from '../../../../../nls.js';
+ import { Action2, IMenuService, MenuId, MenuItemAction, MenuRegistry, registerAction2 } from '../../../../../platform/actions/common/actions.js';
+ import { ContextKeyExpr, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
+ import { IRelaxedExtensionDescription } from '../../../../../platform/extensions/common/extensions.js';
+-import { InstantiationType, registerSingleton } from '../../../../../platform/instantiation/common/extensions.js';
+ import { IInstantiationService, ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
+ import { ILabelService } from '../../../../../platform/label/common/label.js';
+ import { ILogService } from '../../../../../platform/log/common/log.js';
+@@ -62,7 +61,8 @@ import { AgentHostCodexAgentEnabledSettingId, CodexPreferAgentHostEditorSettingI
+ import { IsSessionsWindowContext } from '../../../../common/contextkeys.js';
+ import { LegacyCopilotSandboxMigration } from './legacyCopilotSandboxMigration.js';
+ 
+-const extensionPoint = ExtensionsRegistry.registerExtensionPoint<IChatSessionsExtensionPoint[]>({
++// Minv: helper imports must not register providers, menus or commands.
++const registerExtensionPoint = () => ExtensionsRegistry.registerExtensionPoint<IChatSessionsExtensionPoint[]>({
+ 	extensionPoint: 'chatSessions',
+ 	jsonSchema: {
+ 		description: localize('chatSessionsExtPoint', 'Contributes chat session integrations to the chat widget.'),
+@@ -415,8 +415,10 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+ 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
+ 	) {
+ 		super();
++	}
+ 
+-		this._register(extensionPoint.setHandler(extensions => {
++	registerContributions(): void {
++		this._register(registerExtensionPoint().setHandler(extensions => {
+ 			for (const ext of extensions) {
+ 				if (!isProposedApiEnabled(ext.description, 'chatSessionsProvider')) {
+ 					continue;
+@@ -1826,8 +1828,6 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
+ 	}
+ }
+ 
+-registerSingleton(IChatSessionsService, ChatSessionsService, InstantiationType.Delayed);
+-
+ function registerNewSessionInPlaceAction(type: string, displayName: string): IDisposable {
+ 	return registerAction2(class NewChatSessionInPlaceAction extends Action2 {
+ 		constructor() {
+diff --git a/src/vs/workbench/contrib/notebook/browser/controller/editActions.ts b/src/vs/workbench/contrib/notebook/browser/controller/editActions.ts
+index 45ee9015..dea8d120 100644
+--- a/src/vs/workbench/contrib/notebook/browser/controller/editActions.ts
++++ b/src/vs/workbench/contrib/notebook/browser/controller/editActions.ts
+@@ -40,7 +40,6 @@ import { INotebookKernelService } from '../../common/notebookKernelService.js';
+ import { ICellRange } from '../../common/notebookRange.js';
+ import { IEditorService } from '../../../../services/editor/common/editorService.js';
+ import { ILanguageDetectionService } from '../../../../services/languageDetection/common/languageDetectionWorkerService.js';
+-import { NotebookInlineVariablesController } from '../contrib/notebookVariables/notebookInlineVariables.js';
+ 
+ const CLEAR_ALL_CELLS_OUTPUTS_COMMAND_ID = 'notebook.clearAllCellsOutputs';
+ const EDIT_CELL_COMMAND_ID = 'notebook.cell.edit';
+@@ -375,9 +374,6 @@ registerAction2(class ClearAllCellOutputsAction extends NotebookAction {
+ 		if (clearExecutionMetadataEdits.length) {
+ 			context.notebookEditor.textModel.applyEdits(clearExecutionMetadataEdits, true, undefined, () => undefined, undefined, computeUndoRedo);
+ 		}
+-
+-		const controller = editor.getContribution<NotebookInlineVariablesController>(NotebookInlineVariablesController.id);
+-		controller.clearNotebookInlineDecorations();
+ 	}
+ });
+ 
+diff --git a/src/vs/workbench/workbench.common.main.ts b/src/vs/workbench/workbench.common.main.ts
+index 7f1f2ae2..1ef2fd44 100644
+--- a/src/vs/workbench/workbench.common.main.ts
++++ b/src/vs/workbench/workbench.common.main.ts
+@@ -225,7 +225,13 @@ import './contrib/performance/browser/performance.contribution.js';
+ // Notebook
+ import './contrib/notebook/browser/notebook.contribution.js';
+ 
+-// Speech
++// Minv: the view picker and untitled editor hints still use these services.
++import { IDebugService } from './contrib/debug/common/debug.js';
++import { IDebugVisualizerService } from './contrib/debug/common/debugVisualizers.js';
++import { NullDebugService, NullDebugVisualizerService } from './contrib/debug/common/nullDebugService.js';
++import '../sessions/contrib/chat/browser/nullInlineChatSessionService.js';
++registerSingleton(IDebugService, NullDebugService, InstantiationType.Delayed);
++registerSingleton(IDebugVisualizerService, NullDebugVisualizerService, InstantiationType.Delayed);
+ 
+ // Chat
+ import './contrib/chat/browser/chat.shared.contribution.js';
+diff --git a/src/vs/workbench/workbench.desktop.main.ts b/src/vs/workbench/workbench.desktop.main.ts
+index e01fb9bf..3f00a5d7 100644
+--- a/src/vs/workbench/workbench.desktop.main.ts
++++ b/src/vs/workbench/workbench.desktop.main.ts
+@@ -104,7 +104,7 @@ import './services/browserView/electron-browser/playwrightWorkbenchService.js';
+ import './services/process/electron-browser/processService.js';
+ import './services/power/electron-browser/powerService.js';
+ 
+-import { registerSingleton } from '../platform/instantiation/common/extensions.js';
++import { InstantiationType, registerSingleton } from '../platform/instantiation/common/extensions.js';
+ import { IUserDataInitializationService, UserDataInitializationService } from './services/userData/browser/userDataInit.js';
+ import { SyncDescriptor } from '../platform/instantiation/common/descriptors.js';
+ 
+@@ -194,8 +194,15 @@ import './contrib/multiDiffEditor/browser/multiDiffEditor.contribution.js';
+ 
+ // Remote Tunnel
+ 
+-// Chat
+-import './contrib/chat/electron-browser/chat.contribution.js';
++// Minv: native services only. The chat CLI and Agents window are not shipped.
++import { ILocalGitService } from '../platform/git/common/localGitService.js';
++import { registerSharedProcessRemoteService } from '../platform/ipc/electron-browser/services.js';
++import { IPluginGitService } from './contrib/chat/common/plugins/pluginGitService.js';
++import { NativePluginGitCommandService } from './contrib/chat/electron-browser/pluginGitCommandService.js';
++import { AgentHostEditorActivity, IAgentHostEditorActivityService } from './contrib/chat/electron-browser/agentSessions/agentHostEditorActivity.js';
++registerSingleton(IPluginGitService, NativePluginGitCommandService, InstantiationType.Delayed);
++registerSingleton(IAgentHostEditorActivityService, AgentHostEditorActivity, InstantiationType.Delayed);
++registerSharedProcessRemoteService(ILocalGitService, 'localGit');
+ 
+ // Sessions
+ 
