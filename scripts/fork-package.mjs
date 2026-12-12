@@ -14,14 +14,24 @@ const source = join(root, '.upstream/build');
 const windows = process.platform === 'win32';
 const built = join(root, windows ? '.upstream/VSCode-win32-x64' : '.upstream/VSCode-linux-x64');
 if (!existsSync(join(built, windows ? 'Minv.exe' : 'minv'))) throw new Error('Build the app first: pnpm run build');
-const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+// Check the built files before touching either the app or the previous release.
+const json = file => JSON.parse(readFileSync(file, 'utf8'));
+const { version } = json(join(root, 'package.json'));
+const { tag } = json(join(root, 'fork/upstream.json'));
+const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const app = join(built, 'resources/app');
+const product = json(join(app, 'product.json'));
+const upstream = json(join(app, 'package.json')).version;
+if (upstream !== tag || product.version !== tag || product.minvVersion !== version || product.commit !== revision) {
+  throw new Error(`Stale build. Expected Minv ${version} at ${revision} (Code-OSS ${tag}), found ${product.minvVersion ?? 'unknown'} at ${product.commit} (Code-OSS ${upstream}, product ${product.version}). Rebuild before packaging.`);
+}
 const formats = process.argv.slice(2).length ? process.argv.slice(2) : windows ? ['exe', 'zip'] : ['tar', 'deb', 'rpm', 'appimage'];
 const release = join(root, 'build/release');
 rmSync(release, { recursive: true, force: true });
 mkdirSync(release, { recursive: true });
 cpSync(join(root, 'LICENSE'), join(built, 'LICENSE-minv.txt'));
 
-const gulp = task => execFileSync('pnpm', ['run', '--silent', 'gulp', task], { cwd: source, stdio: 'inherit', shell: windows, env: { ...process.env, MINV_VERSION: version } });
+const gulp = task => execFileSync('pnpm', ['run', '--silent', 'gulp', task], { cwd: source, stdio: 'inherit', shell: windows, env: { ...process.env, BUILD_SOURCEVERSION: revision, MINV_VERSION: version } });
 const only = (dir, extension) => {
   const files = readdirSync(dir).filter(name => name.endsWith(extension));
   if (files.length !== 1) throw new Error(`Expected one ${extension} in ${dir}, found: ${files.join(', ') || 'none'}`);
