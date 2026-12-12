@@ -7,7 +7,7 @@
   "sharedDataFolderName": ".minv-shared",
   "serverApplicationName": "minv-server",
   "serverDataFolderName": ".minv-server",
-  "tunnelApplicationName": "minv-tunnel",
+  "tunnelApplicationName": null,
   "win32MutexName": "minv",
   "win32DirName": "Minv",
   "win32NameVersion": "Minv",

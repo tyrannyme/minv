@@ -42,7 +42,7 @@ index 02ee2949..a26f1a59 100644
  					'ProductName': product.nameLong,
  					'ProductVersion': packageJson.version,
 diff --git a/build/gulpfile.vscode.win32.ts b/build/gulpfile.vscode.win32.ts
-index 0722b7f4..fe439a9b 100644
+index 0722b7f4..6167a45b 100644
 --- a/build/gulpfile.vscode.win32.ts
 +++ b/build/gulpfile.vscode.win32.ts
 @@ -85,8 +85,8 @@ function buildWin32Setup(arch: string, target: string): task.CallbackTask {
@@ -56,6 +56,15 @@ index 0722b7f4..fe439a9b 100644
  			Commit: commit,
  			NameVersion: product.win32NameVersion + (target === 'user' ? ' (User)' : ''),
  			ExeBasename: product.nameShort,
+@@ -95,7 +95,7 @@ function buildWin32Setup(arch: string, target: string): task.CallbackTask {
+ 			AppMutex: product.win32MutexName,
+ 			TunnelMutex: product.win32TunnelMutex,
+ 			TunnelServiceMutex: product.win32TunnelServiceMutex,
+-			TunnelApplicationName: product.tunnelApplicationName,
++			TunnelApplicationName: product.applicationName + '-tunnel', // Minv: Inno requires a name even for its optional file.
+ 			ApplicationName: product.applicationName,
+ 			Arch: arch,
+ 			AppId: { 'x64': x64AppId, 'arm64': arm64AppId }[arch],
 diff --git a/build/win32/code.iss b/build/win32/code.iss
 index a5e3597b..560fa43e 100644
 --- a/build/win32/code.iss

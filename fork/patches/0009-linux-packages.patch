@@ -1,5 +1,5 @@
 diff --git a/build/gulpfile.vscode.linux.ts b/build/gulpfile.vscode.linux.ts
-index 76a2f429..b3759171 100644
+index b7c44e33..29f65aa4 100644
 --- a/build/gulpfile.vscode.linux.ts
 +++ b/build/gulpfile.vscode.linux.ts
 @@ -27,6 +27,7 @@ const copilotLinkHelper = readFileSync(path.join(root, 'resources/linux/copilot-
@@ -33,7 +33,7 @@ index 76a2f429..b3759171 100644
  
  		return all.pipe(vfs.dest(destination));
  	};
-@@ -212,7 +210,7 @@ function prepareRpmPackage(arch: string) {
+@@ -213,7 +211,7 @@ function prepareRpmPackage(arch: string) {
  			.pipe(replace('@@NAME_LONG@@', product.nameLong))
  			.pipe(replace('@@DESKTOP_NAME@@', linuxDesktopName))
  			.pipe(replace('@@ICON@@', product.linuxIconName))
@@ -43,18 +43,18 @@ index 76a2f429..b3759171 100644
  			.pipe(replace('@@ARCHITECTURE@@', rpmArch))
  			.pipe(replace('@@LICENSE@@', product.licenseName))
 diff --git a/build/linux/dependencies-generator.ts b/build/linux/dependencies-generator.ts
-index 8d886549..0076d129 100644
+index dba23264..bd497806 100644
 --- a/build/linux/dependencies-generator.ts
 +++ b/build/linux/dependencies-generator.ts
-@@ -4,6 +4,7 @@
-  *--------------------------------------------------------------------------------------------*/
- import { spawnSync } from 'child_process';
- import path from 'path';
-+import { existsSync } from 'fs'; // Minv
- import { getChromiumSysroot, getVSCodeSysroot } from './debian/install-sysroot.ts';
- import { generatePackageDeps as generatePackageDepsDebian } from './debian/calculate-deps.ts';
- import { generatePackageDeps as generatePackageDepsRpm } from './rpm/calculate-deps.ts';
-@@ -20,7 +21,7 @@ import product from '../../product.json' with { type: 'json' };
+@@ -11,7 +11,6 @@ import { referenceGeneratedDepsByArch as debianGeneratedDeps } from './debian/de
+ import { referenceGeneratedDepsByArch as rpmGeneratedDeps } from './rpm/dep-lists.ts';
+ import { type DebianArchString, isDebianArchString } from './debian/types.ts';
+ import { isRpmArchString, type RpmArchString } from './rpm/types.ts';
+-import product from '../../product.json' with { type: 'json' };
+ 
+ // A flag that can easily be toggled.
+ // Make sure to compile the build directory after toggling the value.
+@@ -20,7 +19,7 @@ import product from '../../product.json' with { type: 'json' };
  // If true, we fail the build if there are new dependencies found during that task.
  // The reference dependencies, which one has to update when the new dependencies
  // are valid, are in dep-lists.ts
@@ -63,16 +63,13 @@ index 8d886549..0076d129 100644
  
  // Based on https://source.chromium.org/chromium/chromium/src/+/refs/tags/150.0.7871.250:chrome/installer/linux/BUILD.gn;l=64-80
  // and the Linux Archive build
-@@ -56,8 +57,10 @@ export async function getDependencies(packageType: 'deb' | 'rpm', buildDir: stri
+@@ -56,8 +55,7 @@ export async function getDependencies(packageType: 'deb' | 'rpm', buildDir: stri
  	const appPath = path.join(buildDir, applicationName);
  	// Add the native modules
  	const files = findResult.stdout.toString().trimEnd().split('\n');
 -	// Add the tunnel binary.
 -	files.push(path.join(buildDir, 'bin', product.tunnelApplicationName));
-+	// Add the tunnel binary. Minv: Code-OSS builds don't include it.
-+	if (existsSync(path.join(buildDir, 'bin', product.tunnelApplicationName))) {
-+		files.push(path.join(buildDir, 'bin', product.tunnelApplicationName));
-+	}
++	// Minv ships no tunnel executable.
  	// Add the main executable.
  	files.push(appPath);
  	// Add chrome sandbox and crashpad handler.
