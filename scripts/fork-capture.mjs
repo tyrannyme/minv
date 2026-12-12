@@ -197,13 +197,15 @@ try {
     await delay(1000);
   }
   // Some service and extension-host errors only reach the file log. Check all of it on both platforms.
+  const windowsTeardown = !linux;
   const logs = join(profile, 'data/logs');
   try {
     for (const entry of readdirSync(logs, { recursive: true, withFileTypes: true })) {
       if (!entry.isFile() || !entry.name.endsWith('.log')) continue;
       for (const line of readFileSync(join(entry.parentPath, entry.name), 'utf8').split(/\r?\n/)) {
         const error = line.match(/\[error\] (.*)/);
-        if (error) problems.add(error[1]);
+        // On Windows taskkill /f ends the app, and the main process logs its children as killed. That is our teardown, not a fault.
+        if (error && !(windowsTeardown && /reason:? '?killed'?/.test(error[1]))) problems.add(error[1]);
       }
     }
   } catch (error) {
