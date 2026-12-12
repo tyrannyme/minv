@@ -15,7 +15,7 @@ When your agents do the work, you still open an editor now and then: to read a f
 
 **What's in it:** the Explorer, Quick Open, search, the editor, the integrated terminal, and Source Control with VS Code's own Git (staging, commits, branches, push and pull, the graph). It also renders Markdown previews, opens PDFs, highlights TOML with [Taplo](https://github.com/tamasfe/taplo)'s grammar, ships Binaryify's [One Dark Pro](https://github.com/Binaryify/OneDark-Pro) theme beside Minv's own, and shows file icons from Philipp Kief's [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme). Every submodule's branch shows in the Repositories list, and Minv opens up to 256 submodules where VS Code stops at 10.
 
-**What's taken out:** debugging, testing, AI chat, agents and the Agents window, inline completions, the integrated browser, accounts and settings sync, remote development, the extension marketplace, notebooks, language servers, welcome pages and surveys. There's no telemetry.
+**What's taken out:** debugging, testing, AI chat, agents and the Agents window, inline completions, the integrated browser, accounts and settings sync, remote development, the extension marketplace, notebooks, welcome pages and surveys. Minv keeps the JSON and Markdown language servers and removes the others. There's no telemetry.
 
 ## Install
 
@@ -56,7 +56,7 @@ npm run package    # build/release: minv-linux-x64.tar.gz, .deb and .rpm
 
 `npm run capture -- <workspace> out.png --app=.upstream/VSCode-linux-x64/minv` opens the app in a private Xvfb display and screenshots it, so nothing appears on your desktop. It can also click rows, press keys and type (`--click`, `--keys`, `--type`).
 
-The landing page lives in [`site/`](site). CI deploys it after every release and whenever `site/` changes on main, and fills in the version, Code-OSS base and patch count from the latest release ([`site/stamp-release.mjs`](site/stamp-release.mjs)), so releases don't touch it. `cd site && wrangler deploy` deploys it by hand.
+The [Site workflow](https://github.com/tyrannyme/minv/actions/workflows/site.yml) deploys [`site/`](site) after each release and when the site changes on main. To deploy manually, select **Run workflow** on that page and choose `main`. Both paths run [`site/stamp-release.mjs`](site/stamp-release.mjs) to fill in the latest published version, Code-OSS base and patch count before deploying.
 
 ## How the fork works
 
@@ -74,9 +74,20 @@ Minv's changes to Code-OSS live in [`fork/`](fork). [`scripts/fork-prepare.mjs`]
 | [`fork/overlay`](fork/overlay) | Icons, the bundled Instrument Sans and Commit Mono fonts, and the .deb and .rpm package templates |
 | [`fork/patches`](fork/patches) | Small source and build patches, each one commented |
 
-VS Code's chat and MCP services stay registered, though nothing uses them, because Tasks and the terminal depend on them. `chat.disableAIFeatures` is on, and every AI view, extension and the Agents window are removed.
+Tasks and the terminal still depend on some of VS Code's chat and MCP services, so Minv keeps those services registered. `chat.disableAIFeatures` is on, and every AI view, extension and the Agents window are removed.
 
-Pushing a tag `v<version>` that matches `package.json` builds, smoke-tests and publishes a release. CI compiles native modules against upstream's glibc 2.28 sysroot, so the Linux packages run wherever VS Code does. Before publishing, it installs the .deb on Ubuntu, the .rpm on Fedora, and the Windows installer on Windows, and opens the app from the archive, the .deb, the AppImage and the Windows install. `npm run package -- tar rpm` builds only some formats; the .deb needs `dpkg-deb`, the .rpm `rpmbuild`, and the AppImage `appimagetool` (or `APPIMAGETOOL=/path/to/it`). On Windows, build with `pnpm run gulp vscode-win32-x64-min` in `.upstream/build`, then `npm run package` makes the installer and zip.
+Pushing a tag `v<version>` that matches `package.json` builds, smoke-tests and publishes a release. CI compiles native modules against upstream's glibc 2.28 sysroot, so the Linux packages run wherever VS Code does. Before publishing, it installs the .deb on Ubuntu, the .rpm on Fedora, and the Windows installer on Windows, and opens the app from the archive, the .deb, the AppImage and the Windows install.
+
+Packaging checks that the built app matches the current Git commit, Minv version and Code-OSS pin. Rebuild after committing changes. To build just the archive and RPM, run `npm run package -- tar rpm`. The .deb needs `dpkg-deb`, the .rpm `rpmbuild`, and the AppImage `appimagetool` (or `APPIMAGETOOL=/path/to/it`).
+
+On Windows, after setup, run these commands in PowerShell from the Minv repository root.
+
+```powershell
+npm run fork
+$env:BUILD_SOURCEVERSION = git rev-parse HEAD
+pnpm -C .upstream/build run gulp vscode-win32-x64-min
+npm run package
+```
 
 ## License
 
