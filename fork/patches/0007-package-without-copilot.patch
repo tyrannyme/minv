@@ -13,7 +13,24 @@ index e4426991..b21320a4 100644
  
  const coreCIOutBuildTask = task.series(
  	checkApiProposalNamesTask,
-@@ -261,6 +261,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+@@ -237,14 +237,14 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 
+ 		const telemetry = gulp.src('.build/telemetry/**', { base: '.build/telemetry', dot: true });
+ 
+-		const jsFilter = util.filter(data => !data.isDirectory() && /\.js$/.test(data.path));
++		const jsFilter = util.filter(data => !data.isDirectory() && /\.(?:[cm]?js|d\.[cm]?ts)$/.test(data.path));
+ 		const root = path.resolve(path.join(import.meta.dirname, '..'));
+ 		const productionDependencies = getProductionDependencies(root);
+ 		const dependenciesSrc = productionDependencies.map(d => path.relative(root, d.source)).map(d => [`${d}/**`, `!${d}/**/{test,tests}/**`]).flat().concat('!**/*.mk');
+ 
+ 		const depFilterPattern = ['**', `!**/${config.version}/**`, '!**/bin/darwin-arm64-87/**', '!**/package-lock.json', '!**/yarn.lock'];
+ 		if (stripSourceMapsInPackagingTasks) {
+-			depFilterPattern.push('!**/*.{js,css}.map');
++			depFilterPattern.push('!**/*.map'); // Minv: include module and declaration maps too.
+ 		}
+ 
+ 		const cleanedDeps = gulp.src(dependenciesSrc, { base: '.', dot: true })
+@@ -261,9 +261,10 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
  			.pipe(filter(getCopilotExcludeFilter(platform, arch), { dot: true }))
  			.pipe(filter(getCopilotTgrepExcludeFilter(platform, arch), { dot: true }))
  			.pipe(filter(getRipgrepExcludeFilter(platform, arch), { dot: true }))
@@ -21,3 +38,21 @@ index e4426991..b21320a4 100644
  			.pipe(filter(getFoundryLocalExcludeFilter(), { dot: true }))
  			.pipe(filter(getOSProxyResolverExcludeFilter(platform, arch), { dot: true }))
  			.pipe(jsFilter)
+-			.pipe(util.rewriteSourceMappingURL(sourceMappingURLBase))
++			.pipe(util.stripSourceMappingURL()) // Minv: strip dependency annotations before creating the ASAR
+ 			.pipe(jsFilter.restore)
+ 			.pipe(createAsar(path.join(process.cwd(), 'node_modules'), [
+diff --git a/build/lib/util.ts b/build/lib/util.ts
+index d72fa500..f3d2a0cf 100644
+--- a/build/lib/util.ts
++++ b/build/lib/util.ts
+@@ -245,7 +245,8 @@ export function stripSourceMappingURL(): NodeJS.ReadWriteStream {
+ 	const output = input
+ 		.pipe(mapStreamSync<VinylFile, VinylFile>(f => {
+ 			const contents = (f.contents as Buffer).toString('utf8');
+-			f.contents = Buffer.from(contents.replace(/\n\/\/# sourceMappingURL=(.*)$/gm, ''), 'utf8');
++			// Minv: some minified modules put the annotation directly after the final semicolon.
++			f.contents = Buffer.from(contents.replace(/(^|;)[ \t]*\/\/[#@][ \t]*sourceMappingURL=\S+[ \t]*$/gm, '$1'), 'utf8');
+ 			return f;
+ 		}));
+ 

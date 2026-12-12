@@ -1,0 +1,49 @@
+diff --git a/src/vs/base/common/product.ts b/src/vs/base/common/product.ts
+index 92bf86e1..b40d915d 100644
+--- a/src/vs/base/common/product.ts
++++ b/src/vs/base/common/product.ts
+@@ -121,6 +121,7 @@ export interface IDictationRuntimeProductConfig {
+ }
+ 
+ export interface IProductConfiguration {
++	readonly minvVersion?: string; // Minv: keep version for Code-OSS compatibility checks.
+ 	readonly version: string;
+ 	readonly date?: string;
+ 	readonly quality?: string;
+diff --git a/src/vs/code/node/cli.ts b/src/vs/code/node/cli.ts
+index 096a3585..90ce9b40 100644
+--- a/src/vs/code/node/cli.ts
++++ b/src/vs/code/node/cli.ts
+@@ -43,16 +43,17 @@ function shouldSpawnCliProcess(argv: NativeParsedArgs): boolean {
+ export async function main(argv: string[]): Promise<void> {
+ 	// Minv: unsupported commands fail in the shared parser, before any process starts.
+ 	const args = parseCLIProcessArgv(argv);
++	const displayVersion = product.minvVersion ?? product.version;
+ 
+ 	// Help (general)
+ 	if (args.help) {
+ 		const executable = `${product.applicationName}${isWindows ? '.exe' : ''}`;
+-		console.log(buildHelpMessage(product.nameLong, executable, product.version, OPTIONS));
++		console.log(buildHelpMessage(product.nameLong, executable, displayVersion, OPTIONS));
+ 	}
+ 
+ 	// Version Info
+ 	else if (args.version) {
+-		console.log(buildVersionMessage(product.version, product.commit));
++		console.log(buildVersionMessage(displayVersion, product.commit));
+ 	}
+ 
+ 	// Shell integration
+diff --git a/src/vs/platform/dialogs/electron-browser/dialog.ts b/src/vs/platform/dialogs/electron-browser/dialog.ts
+index c53a0e6e..36a04477 100644
+--- a/src/vs/platform/dialogs/electron-browser/dialog.ts
++++ b/src/vs/platform/dialogs/electron-browser/dialog.ts
+@@ -15,7 +15,7 @@ function formatCopilotVersion(version: string | undefined): string {
+ }
+ 
+ export function createNativeAboutDialogDetails(productService: IProductService, osProps: IOSProperties): { title: string; details: string; detailsToCopy: string } {
+-	let version = productService.version;
++	let version = productService.minvVersion ? `${productService.minvVersion} (Code-OSS ${productService.version})` : productService.version;
+ 	if (productService.target) {
+ 		version = `${version} (${productService.target} setup)`;
+ 	} else if (productService.darwinUniversalAssetId) {

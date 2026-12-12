@@ -62,6 +62,8 @@ for (const [key, value] of Object.entries(json(join(fork, 'product.json')))) {
   if (key.startsWith('$')) continue;
   if (value === null) delete product[key]; else product[key] = value;
 }
+// product.version and the app's package.json stay at the Code-OSS version for extensions.
+product.minvVersion = json(join(root, 'package.json')).version;
 writeFileSync(join(build, 'product.json'), JSON.stringify(product, null, '\t') + '\n');
 
 // 4. Minv's own built-in extensions and files.
