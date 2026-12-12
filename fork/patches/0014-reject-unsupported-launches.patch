@@ -1,0 +1,354 @@
+diff --git a/src/vs/code/electron-main/app.ts b/src/vs/code/electron-main/app.ts
+index 1ee42f12..c9661c6d 100644
+--- a/src/vs/code/electron-main/app.ts
++++ b/src/vs/code/electron-main/app.ts
+@@ -1551,15 +1551,6 @@ export class CodeApplication extends Disposable {
+ 		const context = isLaunchedFromCli(process.env) ? OpenContext.CLI : OpenContext.DESKTOP;
+ 		const args = this.environmentMainService.args;
+ 
+-		// Handle agents window first based on context
+-		if (args['agents']) {
+-			return windowsMainService.openAgentsWindow({
+-				context,
+-				cli: args,
+-				initialStartup: true
+-			});
+-		}
+-
+ 		// Then check for windows from protocol links to open
+ 		if (initialProtocolUrls) {
+ 			const agentsWindowProtocolUrlIndex = initialProtocolUrls.urls.findIndex(protocolUrl =>
+diff --git a/src/vs/code/electron-main/main.ts b/src/vs/code/electron-main/main.ts
+index 93527ec8..87d1d489 100644
+--- a/src/vs/code/electron-main/main.ts
++++ b/src/vs/code/electron-main/main.ts
+@@ -91,9 +91,9 @@ import { LINUX_SYSTEM_POLICY_FILE_PATH } from '../../base/common/policy.js';
+  */
+ class CodeMain {
+ 
+-	main(): void {
++	async main(): Promise<void> {
+ 		try {
+-			this.startup();
++			await this.startup(); // Minv: report argument errors from service creation too.
+ 		} catch (error) {
+ 			console.error(error.message);
+ 			app.exit(1);
+diff --git a/src/vs/code/node/cli.ts b/src/vs/code/node/cli.ts
+index 994f6c38..096a3585 100644
+--- a/src/vs/code/node/cli.ts
++++ b/src/vs/code/node/cli.ts
+@@ -3,7 +3,7 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { ChildProcess, spawn, SpawnOptions, StdioOptions } from 'child_process';
++import { ChildProcess, spawn, SpawnOptions } from 'child_process';
+ import { chmodSync, existsSync, readFileSync, statSync, truncateSync, unlinkSync } from 'fs';
+ import { homedir, tmpdir } from 'os';
+ import { startProfiling, ProfilingSession, Target } from '../../base/node/profiling.js';
+@@ -15,7 +15,7 @@ import { whenDeleted, writeFileSync } from '../../base/node/pfs.js';
+ import { findFreePort } from '../../base/node/ports.js';
+ import { watchFileContents } from '../../platform/files/node/watcher/nodejs/nodejsWatcherLib.js';
+ import { NativeParsedArgs } from '../../platform/environment/common/argv.js';
+-import { buildHelpMessage, buildStdinMessage, buildVersionMessage, NATIVE_CLI_COMMANDS, OPTIONS } from '../../platform/environment/node/argv.js';
++import { buildHelpMessage, buildStdinMessage, buildVersionMessage, OPTIONS } from '../../platform/environment/node/argv.js';
+ import { addArg, parseCLIProcessArgv } from '../../platform/environment/node/argvHelper.js';
+ import { combineUriFlags } from './cliArgs.js';
+ import { getStdinFilePath, hasStdinWithoutTty, readFromStdin, stdinDataListener } from '../../platform/environment/node/stdin.js';
+@@ -25,7 +25,6 @@ import { CancellationTokenSource } from '../../base/common/cancellation.js';
+ import { isUNC, randomPath } from '../../base/common/extpath.js';
+ import { Utils } from '../../platform/profiling/common/profiling.js';
+ import { FileAccess } from '../../base/common/network.js';
+-import { cwd } from '../../base/common/process.js';
+ import { addUNCHostToAllowlist } from '../../base/node/unc.js';
+ import { URI } from '../../base/common/uri.js';
+ import { DeferredPromise } from '../../base/common/async.js';
+@@ -42,52 +41,8 @@ function shouldSpawnCliProcess(argv: NativeParsedArgs): boolean {
+ }
+ 
+ export async function main(argv: string[]): Promise<void> {
+-	let args: NativeParsedArgs;
+-
+-	try {
+-		args = parseCLIProcessArgv(argv);
+-	} catch (err) {
+-		console.error(err.message);
+-		return;
+-	}
+-
+-	for (const subcommand of NATIVE_CLI_COMMANDS) {
+-		if (args[subcommand]) {
+-			if (!product.tunnelApplicationName) {
+-				console.error(`'${subcommand}' command not supported in ${product.applicationName}`);
+-				return;
+-			}
+-			const env: IProcessEnvironment = {
+-				...process.env
+-			};
+-			// bootstrap-esm.js determines the electron environment based
+-			// on the following variable. For the server we need to unset
+-			// it to prevent importing any electron specific modules.
+-			// Refs https://github.com/microsoft/vscode/issues/221883
+-			delete env['ELECTRON_RUN_AS_NODE'];
+-
+-			const tunnelArgs = argv.slice(argv.indexOf(subcommand) + 1); // all arguments behind `tunnel`
+-			return new Promise((resolve, reject) => {
+-				let tunnelProcess: ChildProcess;
+-				const stdio: StdioOptions = ['ignore', 'pipe', 'pipe'];
+-				if (process.env['VSCODE_DEV']) {
+-					tunnelProcess = spawn('cargo', ['run', '--', subcommand, ...tunnelArgs], { cwd: join(getAppRoot(), 'cli'), stdio, env });
+-				} else {
+-					const appPath = process.platform === 'darwin'
+-						// ./Contents/MacOS/Code => ./Contents/Resources/app/bin/code-tunnel-insiders
+-						? join(dirname(dirname(process.execPath)), 'Resources', 'app')
+-						: dirname(process.execPath);
+-					const tunnelCommand = join(appPath, 'bin', `${product.tunnelApplicationName}${isWindows ? '.exe' : ''}`);
+-					tunnelProcess = spawn(tunnelCommand, [subcommand, ...tunnelArgs], { cwd: cwd(), stdio, env });
+-				}
+-
+-				tunnelProcess.stdout!.pipe(process.stdout);
+-				tunnelProcess.stderr!.pipe(process.stderr);
+-				tunnelProcess.on('exit', resolve);
+-				tunnelProcess.on('error', reject);
+-			});
+-		}
+-	}
++	// Minv: unsupported commands fail in the shared parser, before any process starts.
++	const args = parseCLIProcessArgv(argv);
+ 
+ 	// Help (general)
+ 	if (args.help) {
+@@ -95,12 +50,6 @@ export async function main(argv: string[]): Promise<void> {
+ 		console.log(buildHelpMessage(product.nameLong, executable, product.version, OPTIONS));
+ 	}
+ 
+-	// Help (chat)
+-	else if (args.chat?.help) {
+-		const executable = `${product.applicationName}${isWindows ? '.exe' : ''}`;
+-		console.log(buildHelpMessage(product.nameLong, executable, product.version, OPTIONS.chat.options, { isChat: true }));
+-	}
+-
+ 	// Version Info
+ 	else if (args.version) {
+ 		console.log(buildVersionMessage(product.version, product.commit));
+diff --git a/src/vs/platform/environment/node/argv.ts b/src/vs/platform/environment/node/argv.ts
+index d47b595b..e9375a16 100644
+--- a/src/vs/platform/environment/node/argv.ts
++++ b/src/vs/platform/environment/node/argv.ts
+@@ -47,10 +47,9 @@ export type OptionDescriptions<T> = {
+ 
+ export const NATIVE_CLI_COMMANDS = ['tunnel', 'serve-web', 'agent'] as const;
+ 
+-export const OPTIONS: OptionDescriptions<Required<NativeParsedArgs>> = {
++export const OPTIONS: OptionDescriptions<Required<Omit<NativeParsedArgs, 'agents'>>> = {
+ 	'chat': {
+ 		type: 'subcommand',
+-		description: 'Pass in a prompt to run in a chat session in the current working directory.',
+ 		options: {
+ 			'_': { type: 'string[]', description: localize('prompt', "The prompt to use as chat.") },
+ 			'mode': { type: 'string', cat: 'o', alias: 'm', args: 'mode', description: localize('chatMode', "The mode to use for the chat session. Available options: 'ask', 'edit', 'agent', or the identifier of a custom mode. Defaults to 'agent'.") },
+@@ -64,7 +63,6 @@ export const OPTIONS: OptionDescriptions<Required<NativeParsedArgs>> = {
+ 	},
+ 	'serve-web': {
+ 		type: 'subcommand',
+-		description: 'Run a server that displays the editor UI in browsers.',
+ 		options: {
+ 			'cli-data-dir': { type: 'string', args: 'dir', description: localize('cliDataDir', "Directory where CLI metadata should be stored.") },
+ 			'disable-telemetry': { type: 'boolean' },
+@@ -73,7 +71,6 @@ export const OPTIONS: OptionDescriptions<Required<NativeParsedArgs>> = {
+ 	},
+ 	'agent': {
+ 		type: 'subcommand',
+-		description: 'Start and interact with AI agent hosts.',
+ 		options: {
+ 			'cli-data-dir': { type: 'string', args: 'dir', description: localize('cliDataDir', "Directory where CLI metadata should be stored.") },
+ 			'disable-telemetry': { type: 'boolean' },
+@@ -82,7 +79,6 @@ export const OPTIONS: OptionDescriptions<Required<NativeParsedArgs>> = {
+ 	},
+ 	'tunnel': {
+ 		type: 'subcommand',
+-		description: 'Make the current machine accessible from vscode.dev or other machines through a secure tunnel.',
+ 		options: {
+ 			'cli-data-dir': { type: 'string', args: 'dir', description: localize('cliDataDir', "Directory where CLI metadata should be stored.") },
+ 			'disable-telemetry': { type: 'boolean' },
+@@ -108,7 +104,6 @@ export const OPTIONS: OptionDescriptions<Required<NativeParsedArgs>> = {
+ 	'goto': { type: 'boolean', cat: 'o', alias: 'g', args: 'file:line[:character]', description: localize('goto', "Open a file at the path on the specified line and character position.") },
+ 	'new-window': { type: 'boolean', cat: 'o', alias: 'n', description: localize('newWindow', "Force to open a new window.") },
+ 	'reuse-window': { type: 'boolean', cat: 'o', alias: 'r', description: localize('reuseWindow', "Force to open a file or folder in an already opened window.") },
+-	'agents': { type: 'boolean', cat: 'o', deprecates: ['sessions'], description: localize('agents', "Opens the agents window. If a folder is provided, opens a new session with that folder selected.") },
+ 	'session-title-base64': { type: 'string' },
+ 	'wait': { type: 'boolean', cat: 'o', alias: 'w', description: localize('wait', "Wait for the files to be closed before returning.") },
+ 	'waitMarkerFilePath': { type: 'string' },
+@@ -277,7 +272,8 @@ const ignoringReporter = {
+ 
+ export function parseArgs<T>(args: string[], options: OptionDescriptions<T>, errorReporter: ErrorReporter = ignoringReporter): T {
+ 	// Find the first non-option arg, which also isn't the value for a previous `--flag`
+-	const firstPossibleCommand = args.find((a, i) => a.length > 0 && a[0] !== '-' && options.hasOwnProperty(a) && options[a as T].type === 'subcommand');
++	const end = args.indexOf('--');
++	const firstPossibleCommand = args.find((a, i) => (end < 0 || i < end) && a.length > 0 && a[0] !== '-' && options.hasOwnProperty(a) && options[a as T].type === 'subcommand');
+ 
+ 	const alias: { [key: string]: string } = {};
+ 	const stringOptions: string[] = ['_'];
+diff --git a/src/vs/platform/environment/node/argvHelper.ts b/src/vs/platform/environment/node/argvHelper.ts
+index 8927472c..56c9c2c5 100644
+--- a/src/vs/platform/environment/node/argvHelper.ts
++++ b/src/vs/platform/environment/node/argvHelper.ts
+@@ -11,6 +11,16 @@ import { NativeParsedArgs } from '../common/argv.js';
+ import { ErrorReporter, NATIVE_CLI_COMMANDS, OPTIONS, parseArgs } from './argv.js';
+ 
+ function parseAndValidate(cmdLineArgs: string[], reportWarnings: boolean): NativeParsedArgs {
++	// Minv: reject both spellings before forwarding unknown flags to Electron.
++	for (const arg of cmdLineArgs) {
++		if (arg === '--') {
++			break;
++		}
++		if (/^--(agents|sessions)(=|$)/.test(arg)) {
++			throw new Error(`${arg} is not supported in Minv`);
++		}
++	}
++
+ 	const onMultipleValues = (id: string, val: string) => {
+ 		console.warn(localize('multipleValues', "Option '{0}' is defined more than once. Using value '{1}'.", id, val));
+ 	};
+@@ -42,6 +52,12 @@ function parseAndValidate(cmdLineArgs: string[], reportWarnings: boolean): Nativ
+ 	};
+ 
+ 	const args = parseArgs(cmdLineArgs, OPTIONS, reportWarnings ? errorReporter : undefined);
++	// Keep parsing the subcommands so they cannot be mistaken for filenames.
++	for (const command of [...NATIVE_CLI_COMMANDS, 'chat'] as const) {
++		if (args[command]) {
++			throw new Error(`'${command}' is not supported in Minv`);
++		}
++	}
+ 	if (args.goto) {
+ 		args._.forEach(arg => assert(/^(\w:)?[^:]+(:\d*){0,2}:?$/.test(arg), localize('gotoValidation', "Arguments in `--goto` mode should be in the format of `FILE(:LINE(:CHARACTER))`.")));
+ 	}
+diff --git a/src/vs/platform/launch/electron-main/launchMainService.ts b/src/vs/platform/launch/electron-main/launchMainService.ts
+index 4fe6a02d..c3bb0638 100644
+--- a/src/vs/platform/launch/electron-main/launchMainService.ts
++++ b/src/vs/platform/launch/electron-main/launchMainService.ts
+@@ -146,11 +146,6 @@ export class LaunchMainService implements ILaunchMainService {
+ 			await this.windowsMainService.openExtensionDevelopmentHostWindow(args.extensionDevelopmentPath, baseConfig);
+ 		}
+ 
+-		// Agents window
+-		else if (args['agents']) {
+-			usedWindows = await this.windowsMainService.openAgentsWindow(baseConfig);
+-		}
+-
+ 		// Start without file/folder arguments
+ 		else if (!args._.length && !args['folder-uri'] && !args['file-uri']) {
+ 			let openNewWindow = false;
+diff --git a/src/vs/platform/windows/electron-main/windowsMainService.ts b/src/vs/platform/windows/electron-main/windowsMainService.ts
+index 7f13d213..7a7ca1b1 100644
+--- a/src/vs/platform/windows/electron-main/windowsMainService.ts
++++ b/src/vs/platform/windows/electron-main/windowsMainService.ts
+@@ -19,7 +19,7 @@ import { basename, join, normalize, posix } from '../../../base/common/path.js';
+ import { getMarks, mark } from '../../../base/common/performance.js';
+ import { IProcessEnvironment, isMacintosh, isWindows, OS } from '../../../base/common/platform.js';
+ import { cwd } from '../../../base/common/process.js';
+-import { extUriBiasedIgnorePathCase, isEqual, isEqualAuthority, normalizePath, originalFSPath, removeTrailingPathSeparator } from '../../../base/common/resources.js';
++import { extUriBiasedIgnorePathCase, isEqualAuthority, normalizePath, originalFSPath, removeTrailingPathSeparator } from '../../../base/common/resources.js';
+ import { assertReturnsDefined } from '../../../base/common/types.js';
+ import { URI } from '../../../base/common/uri.js';
+ import { getNLSLanguage, getNLSMessages, localize } from '../../../nls.js';
+@@ -37,7 +37,7 @@ import product from '../../product/common/product.js';
+ import { IProtocolMainService } from '../../protocol/electron-main/protocol.js';
+ import { getRemoteAuthority } from '../../remote/common/remoteHosts.js';
+ import { IStateService } from '../../state/node/state.js';
+-import { AgentsWindowOpenSource, IAgentsWindowDraft, IAgentsWindowWorkspace, IAddRemoveFoldersRequest, INativeOpenFileRequest, INativeWindowConfiguration, IOpenEmptyWindowOptions, IPath, IPathsToWaitFor, isFileToOpen, isFolderToOpen, isWorkspaceToOpen, IWindowFolderLocation, IWindowOpenable, IWindowSettings } from '../../window/common/window.js';
++import { IAddRemoveFoldersRequest, INativeOpenFileRequest, INativeWindowConfiguration, IOpenEmptyWindowOptions, IPath, IPathsToWaitFor, isFileToOpen, isFolderToOpen, isWorkspaceToOpen, IWindowFolderLocation, IWindowOpenable, IWindowSettings } from '../../window/common/window.js';
+ import { CodeWindow } from './windowImpl.js';
+ import { IOpenConfiguration, IOpenEmptyConfiguration, IWindowsCountChangedEvent, IWindowsMainService, OpenContext, getLastFocused } from './windows.js';
+ import { findWindowOnExtensionDevelopmentPath, findWindowOnFile, findWindowOnRequestedPath, findWindowOnWorkspaceOrFolder } from './windowsFinder.js';
+@@ -59,8 +59,6 @@ import { IAuxiliaryWindowsMainService } from '../../auxiliaryWindow/electron-mai
+ import { IAuxiliaryWindow } from '../../auxiliaryWindow/electron-main/auxiliaryWindow.js';
+ import { ICSSDevelopmentService } from '../../cssDev/node/cssDevService.js';
+ import { ResourceSet } from '../../../base/common/map.js';
+-import { VSBuffer } from '../../../base/common/buffer.js';
+-import { resolveAgentsWindowFolder, sendAgentsWindowOpenIntent } from './agentsWindow.js';
+ 
+ //#region Helper Interfaces
+ 
+@@ -301,45 +299,10 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+ 		this.handleChatRequest(openConfig, [window]);
+ 	}
+ 
+-	async openAgentsWindow(openConfig: IOpenConfiguration, folderUri?: URI, reveal?: URI | 'new', source?: AgentsWindowOpenSource, folderUriIsDefault = false, draft?: IAgentsWindowDraft, onboardingSessionResource?: URI, revealRemoteAuthority?: string, workspace?: IAgentsWindowWorkspace): Promise<ICodeWindow[]> {
+-		this.logService.trace('windowsManager#openAgentsWindow');
+-
+-		const existingWindows = this.getWindows();
+-		folderUri = await resolveAgentsWindowFolder(openConfig, folderUri, reveal === 'new' ? undefined : reveal, source, cli => this.doExtractPathsFromCLI(cli));
+-
+-		// Open in a new browser window with the agent sessions workspace
+-		const windows = await this.open(await this.ensureAgentsWindow(openConfig));
+-
+-		if (windows.length > 0) {
+-			sendAgentsWindowOpenIntent(windows[0], existingWindows.includes(windows[0]), openConfig, { folderUri, reveal, revealRemoteAuthority, source, folderUriIsDefault, draft, onboardingSessionResource, workspace });
+-		}
+-
+-		return windows;
+-	}
+-
+-	private async ensureAgentsWindow(openConfig: IOpenConfiguration): Promise<IOpenConfiguration> {
+-		const agentSessionsWorkspaceUri = this.environmentMainService.agentSessionsWorkspace;
+-		if (!agentSessionsWorkspaceUri) {
+-			throw new Error('Agents workspace is not configured');
+-		}
+-
+-		// Ensure the workspace file exists
+-		const workspaceExists = await this.fileService.exists(agentSessionsWorkspaceUri);
+-		if (!workspaceExists) {
+-			const emptyWorkspaceContent = JSON.stringify({ folders: [] }, null, '\t');
+-			await this.fileService.writeFile(agentSessionsWorkspaceUri, VSBuffer.fromString(emptyWorkspaceContent));
+-		}
+-
+-		return {
+-			urisToOpen: [{ workspaceUri: agentSessionsWorkspaceUri }],
+-			userEnv: openConfig.userEnv,
+-			cli: openConfig.cli,
+-			noRecentEntry: true,
+-			context: openConfig.context,
+-			contextWindowId: openConfig.contextWindowId,
+-			initialStartup: openConfig.initialStartup,
+-			forceNewWindow: true,
+-		};
++	// Minv: protocol links, handoffs and IPC must never create a sessions window.
++	async openAgentsWindow(): Promise<ICodeWindow[]> {
++		this.logService.warn('The Agents window is not available in Minv.');
++		return [];
+ 	}
+ 
+ 	async open(openConfig: IOpenConfiguration): Promise<ICodeWindow[]> {
+@@ -1667,7 +1630,7 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+ 
+ 			cssModules: this.cssDevelopmentService.isEnabled ? await this.cssDevelopmentService.getCssModules() : undefined,
+ 
+-			isSessionsWindow: isWorkspaceIdentifier(options.workspace) && isEqual(options.workspace.configPath, this.environmentMainService.agentSessionsWorkspace),
++			isSessionsWindow: false, // Minv: restore old session workspaces as ordinary windows.
+ 		};
+ 
+ 		// New window
+diff --git a/src/vs/server/node/server.cli.ts b/src/vs/server/node/server.cli.ts
+index 040656c0..ea968512 100644
+--- a/src/vs/server/node/server.cli.ts
++++ b/src/vs/server/node/server.cli.ts
+@@ -34,7 +34,7 @@ interface ProductDescription {
+ 	executableName: string;
+ }
+ 
+-interface RemoteParsedArgs extends NativeParsedArgs { 'gitCredential'?: string; 'openExternal'?: boolean }
++interface RemoteParsedArgs extends Omit<NativeParsedArgs, 'agents'> { 'gitCredential'?: string; 'openExternal'?: boolean }
+ 
+ 
+ const isSupportedForCmd = (optionId: keyof RemoteParsedArgs) => {
+@@ -240,7 +240,7 @@ export async function main(desc: ProductDescription, args: string[]): Promise<vo
+ 			parsedArgs['install-extension']?.forEach(id => cmdLine.push('--install-extension', id));
+ 			parsedArgs['uninstall-extension']?.forEach(id => cmdLine.push('--uninstall-extension', id));
+ 			['list-extensions', 'force', 'show-versions', 'category'].forEach(opt => {
+-				const value = parsedArgs[<keyof NativeParsedArgs>opt];
++				const value = parsedArgs[<keyof RemoteParsedArgs>opt];
+ 				if (value !== undefined) {
+ 					cmdLine.push(`--${opt}=${value}`);
+ 				}
