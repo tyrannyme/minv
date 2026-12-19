@@ -60,7 +60,7 @@ index 10336f08..bfb5e96b 100644
 +registerSingleton(IChatSessionsService, ChatSessionsService, InstantiationType.Delayed);
  registerSingleton(IChatService, ChatService, InstantiationType.Delayed);
  registerSingleton(IChatWidgetService, ChatWidgetService, InstantiationType.Delayed);
- registerSingleton(IChatViewHostService, ChatViewHostService, InstantiationType.Delayed);
+ registerSingleton(IChatSuggestedRequestService, ChatSuggestedRequestService, InstantiationType.Delayed);
 diff --git a/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts b/src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.ts
 similarity index 99%
 copy from src/vs/workbench/contrib/chat/browser/chatSessions/chatSessions.contribution.ts
@@ -160,8 +160,8 @@ index e01fb9bf..3f00a5d7 100644
 +import { InstantiationType, registerSingleton } from '../platform/instantiation/common/extensions.js';
  import { IUserDataInitializationService, UserDataInitializationService } from './services/userData/browser/userDataInit.js';
  import { SyncDescriptor } from '../platform/instantiation/common/descriptors.js';
- 
-@@ -194,8 +194,15 @@ import './contrib/multiDiffEditor/browser/multiDiffEditor.contribution.js';
+ import { registerSharedProcessRemoteService } from '../platform/ipc/electron-browser/services.js';
+@@ -194,8 +194,14 @@ import './contrib/multiDiffEditor/browser/multiDiffEditor.contribution.js';
  
  // Remote Tunnel
  
@@ -169,7 +169,6 @@ index e01fb9bf..3f00a5d7 100644
 -import './contrib/chat/electron-browser/chat.contribution.js';
 +// Minv: native services only. The chat CLI and Agents window are not shipped.
 +import { ILocalGitService } from '../platform/git/common/localGitService.js';
-+import { registerSharedProcessRemoteService } from '../platform/ipc/electron-browser/services.js';
 +import { IPluginGitService } from './contrib/chat/common/plugins/pluginGitService.js';
 +import { NativePluginGitCommandService } from './contrib/chat/electron-browser/pluginGitCommandService.js';
 +import { AgentHostEditorActivity, IAgentHostEditorActivityService } from './contrib/chat/electron-browser/agentSessions/agentHostEditorActivity.js';

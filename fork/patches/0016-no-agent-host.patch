@@ -78,13 +78,13 @@ index 3f00a5d7..620a03b1 100644
  import '../platform/agentHost/electron-browser/agentHostMcpOAuthMetadataService.js';
  import '../platform/agentHost/browser/agentHostEnablementService.js';
 @@ -108,6 +112,8 @@ import { InstantiationType, registerSingleton } from '../platform/instantiation/
- import { IUserDataInitializationService, UserDataInitializationService } from './services/userData/browser/userDataInit.js';
- import { SyncDescriptor } from '../platform/instantiation/common/descriptors.js';
+ import { registerSharedProcessRemoteService } from '../platform/ipc/electron-browser/services.js';
+ import { CLOUD_SANDBOX_PORT_RELAY_CHANNEL, ICloudSandboxPortRelayService } from '../platform/agentHost/common/cloudSandboxPortRelay.js';
  
 +registerSingleton(IAgentHostService, NullAgentHostService, InstantiationType.Delayed);
 +registerSingleton(IOnboardingScenarioService, OnboardingScenarioService, InstantiationType.Delayed);
  registerSingleton(IUserDataInitializationService, new SyncDescriptor(UserDataInitializationService, [[]], true));
- 
+ registerSharedProcessRemoteService(ICloudSandboxPortRelayService, CLOUD_SANDBOX_PORT_RELAY_CHANNEL);
  
 diff --git a/src/vs/platform/agentHost/browser/nullAgentHostService.ts b/src/vs/platform/agentHost/browser/nullAgentHostService.ts
 index 50d75445..d7ea86de 100644

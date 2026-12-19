@@ -46,10 +46,10 @@ diff --git a/src/vs/workbench/api/browser/mainThreadExtensionService.ts b/src/vs
 index 4cfaf6a5..29f24bb4 100644
 --- a/src/vs/workbench/api/browser/mainThreadExtensionService.ts
 +++ b/src/vs/workbench/api/browser/mainThreadExtensionService.ts
-@@ -54,8 +54,17 @@ export class MainThreadExtensionService implements MainThreadExtensionServiceSha
- 		internalExtHostContext._setExtensionHostProxy(
- 			new ExtensionHostProxy(extHostContext.getProxy(ExtHostContext.ExtHostExtensionService))
- 		);
+@@ -58,8 +58,17 @@ export class MainThreadExtensionService implements MainThreadExtensionServiceSha
+ 		const extHostExtensionService = extHostContext.getProxy(ExtHostContext.ExtHostExtensionService);
+ 		this._extensionLocks = new MainThreadExtensionLocks(internalExtHostContext.isConnected, extHostExtensionService, extensionLockService);
+ 		internalExtHostContext._setExtensionHostProxy(new ExtensionHostProxy(extHostExtensionService, this._extensionLocks));
 -		// eslint-disable-next-line local/code-no-any-casts, @typescript-eslint/no-explicit-any
 -		internalExtHostContext._setAllMainProxyIdentifiers(Object.keys(MainContext).map((key) => (<any>MainContext)[key]));
 +		// Minv: only exempt the six customers omitted from extensionHost.contribution.

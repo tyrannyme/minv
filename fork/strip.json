@@ -39,7 +39,10 @@
     "sessions/browser/openOn/sessionOpenOn.contribution.js",
     "sessions/browser/sessionPorts/editorWindowSessionPorts.contribution.js",
     "sessions/providers/remoteAgentHost/browser/editorCloudSandboxPorts.contribution.js",
-    "aiToolUsage/browser/aiToolUsage.contribution.js"
+    "aiToolUsage/browser/aiToolUsage.contribution.js",
+    "chat/browser/sessionObserver/sessionObserver.contribution.js",
+    "sessions/browser/agentFeedback/editorWindowAgentFeedback.contribution.js",
+    "chat/browser/onboarding/agentsWindowTryouts.contribution.js"
   ],
   "src/vs/workbench/contrib/notebook/browser/notebook.contribution.ts": [
     "debug/notebookBreakpoints.js",
@@ -56,6 +59,8 @@
     "chat/electron-browser/tunnelHost.contribution.js",
     "aiToolUsage/electron-browser/aiToolUsage.contribution.js",
     "sessions/electron-browser/shareThisComputer.contribution.js",
-    "canvases/electron-browser/editorCanvases.contribution.js"
+    "canvases/electron-browser/editorCanvases.contribution.js",
+    "sessions/browser/sessionPorts/sessionDesktop.contribution.js",
+    "telemetry/electron-browser/telemetry.contribution.js"
   ]
 }

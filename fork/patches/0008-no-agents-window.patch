@@ -17,7 +17,7 @@ diff --git a/build/next/index.ts b/build/next/index.ts
 index 61f6873e..3ae12643 100644
 --- a/build/next/index.ts
 +++ b/build/next/index.ts
-@@ -104,15 +104,9 @@ const desktopWorkerEntryPoints = [
+@@ -105,16 +105,9 @@ const desktopWorkerEntryPoints = [
  // Desktop workbench and code entry points
  const desktopEntryPoints = [
  	desktopWorkbenchEntryPoint,
@@ -28,6 +28,7 @@ index 61f6873e..3ae12643 100644
  	'vs/platform/terminal/node/ptyHostMain',
 -	'vs/platform/agentHost/node/agentHostMain',
 -	'vs/platform/agentHost/node/diffWorkerMain',
+-	'vs/platform/agentHost/node/containerWrapper/containerWrapperMain',
 -	'vs/platform/agentHost/node/copilot/extensionHost/agentHostExtensionBootstrap',
 -	'vs/platform/agentHost/node/copilot/extensionHost/agentHostExtensionApi',
  	'vs/workbench/api/node/extensionHostProcess',
@@ -41,12 +42,13 @@ index 61f6873e..3ae12643 100644
  ];
  
  // Additional web-only entry points (CDN build only, not in server-web)
-@@ -140,8 +133,6 @@ const serverEntryPoints = [
+@@ -142,9 +134,6 @@ const serverEntryPoints = [
  	'vs/workbench/api/node/extensionHostProcess',
  	'vs/platform/files/node/watcher/watcherMain',
  	'vs/platform/terminal/node/ptyHostMain',
 -	'vs/platform/agentHost/node/agentHostMain',
 -	'vs/platform/agentHost/node/diffWorkerMain',
+-	'vs/platform/agentHost/node/containerWrapper/containerWrapperMain',
  ];
  
  /**
