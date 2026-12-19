@@ -25,6 +25,7 @@ removed.push(
   'src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts',
   'src/vs/workbench/contrib/chat/browser/agentSessions/agentSessions.contribution.ts',
   'src/vs/workbench/contrib/chat/electron-browser/chat.contribution.ts',
+  'src/vs/workbench/contrib/testing/common/testingChatAgentTool.ts',
 );
 for (const file of removed.filter(file => inputs[file])) {
   const parents = Object.keys(inputs).filter(name => inputs[name].imports.some(edge => edge.path === file));
