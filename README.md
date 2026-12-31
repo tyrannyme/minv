@@ -71,7 +71,7 @@ Minv's changes to Code-OSS live in [`fork/`](fork). [`scripts/fork-prepare.mjs`]
 | [`fork/extensions-remove.json`](fork/extensions-remove.json) | Built-in extensions that aren't shipped |
 | [`fork/product.json`](fork/product.json) | Name, data folders, and default settings |
 | [`fork/extensions/minv-theme`](fork/extensions/minv-theme) | Minv Dark and Minv Light |
-| [`fork/extensions/theme-one-dark-pro`](fork/extensions/theme-one-dark-pro) | One Dark Pro, as published in OneDark-Pro 3.20.4 |
+| [`fork/extensions/theme-one-dark-pro`](fork/extensions/theme-one-dark-pro) | One Dark Pro, as published in OneDark-Pro 3.20.7 |
 | [`fork/extensions/blood`](fork/extensions/blood) | [Blood grammar and typing rules](https://github.com/anomalyco/blood/tree/aa64b49356779b30a746c8f324cce5b77333f4bd/editors/textmate), Markdown fences and the language client (about 97 KiB compressed) |
 | [`fork/extensions/toml`](fork/extensions/toml) | TOML highlighting, in files and Markdown code blocks |
 | [`fork/overlay`](fork/overlay) | Icons, the bundled Instrument Sans and Commit Mono fonts, and the .deb and .rpm package templates |

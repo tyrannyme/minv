@@ -30,8 +30,8 @@
   "builtInExtensions": [
     {
       "name": "PKief.material-icon-theme",
-      "version": "5.39.0",
-      "sha256": "f3fda4e1d6095d942c92467c1ad6f322a74c62160f7d29741058e4d726922fbd",
+      "version": "5.41.0",
+      "sha256": "80dde1f393b9be78f372eab9056ade2333c675dee3f48d43d1dbd081236a97d2",
       "repo": "https://github.com/material-extensions/vscode-material-icon-theme"
     }
   ],
