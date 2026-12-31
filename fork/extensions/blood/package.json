@@ -17,6 +17,7 @@
       "id": "blood",
       "aliases": ["Blood"],
       "extensions": [".blood"],
+      "icon": { "light": "./blood.svg", "dark": "./blood.svg" },
       "firstLine": "^#!.*(?:/|\\s)blood(?:\\s|$)",
       "configuration": "./language-configuration.json"
     }],

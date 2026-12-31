@@ -24,18 +24,3 @@ index 32ab663d..97239183 100644
  	return {
  		html: true,
  		highlight: (str: string, lang?: string) => {
-diff --git a/src/vs/workbench/services/themes/browser/fileIconThemeData.ts b/src/vs/workbench/services/themes/browser/fileIconThemeData.ts
-index d25b91d7..07570aad 100644
---- a/src/vs/workbench/services/themes/browser/fileIconThemeData.ts
-+++ b/src/vs/workbench/services/themes/browser/fileIconThemeData.ts
-@@ -337,6 +337,10 @@ export class FileIconThemeLoader {
- 
- 				const languageIds = associations.languageIds;
- 				if (languageIds) {
-+					// Material Icon Theme has no Blood icon. Reuse its red gem until it does.
-+					if (id.endsWith('-material-icon-theme') && !languageIds.blood && languageIds.ruby) {
-+						languageIds.blood = languageIds.ruby;
-+					}
- 					if (!languageIds.jsonc && languageIds.json) {
- 						languageIds.jsonc = languageIds.json;
- 					}
