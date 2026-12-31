@@ -1,0 +1,41 @@
+diff --git a/extensions/markdown-language-features/src/markdownEngine.ts b/extensions/markdown-language-features/src/markdownEngine.ts
+index 32ab663d..97239183 100644
+--- a/extensions/markdown-language-features/src/markdownEngine.ts
++++ b/extensions/markdown-language-features/src/markdownEngine.ts
+@@ -397,6 +397,21 @@ export class MarkdownItEngine implements IMdParser {
+ 
+ async function getMarkdownOptions(md: () => MarkdownIt): Promise<MarkdownIt.Options> {
+ 	const hljs = (await import('highlight.js')).default;
++	// Preview fences use highlight.js independently of the editor's TextMate grammars.
++	hljs.registerLanguage('blood', h => ({
++		keywords: {
++			keyword: 'fn struct enum trait impl service layer bundle type test prop namespace pub priv mut move view linear shareable extern default dyn if else match loop while for in continue return break try catch defer errdefer provide scope with_timeout fork all race_ok race let const requires ensures needs fails where from is assert fail quote',
++			type: 'bool str u8 u16 u32 u64 i8 i16 i32 i64 f16 f32 f64 simd buf Self',
++			literal: 'true false self',
++		},
++		contains: [
++			h.C_LINE_COMMENT_MODE, h.QUOTE_STRING_MODE, h.APOS_STRING_MODE,
++			{ scope: 'meta', match: /@#?[\w.]+/ },
++			{ scope: 'number', match: /\b\d[\w.]*/ },
++			{ scope: 'title.function', match: /\b[a-z_]\w*(?=\s*\()/ },
++			{ scope: 'type', match: /\b[A-Z]\w*/ },
++		],
++	}));
+ 	return {
+ 		html: true,
+ 		highlight: (str: string, lang?: string) => {
+diff --git a/src/vs/workbench/services/themes/browser/fileIconThemeData.ts b/src/vs/workbench/services/themes/browser/fileIconThemeData.ts
+index d25b91d7..07570aad 100644
+--- a/src/vs/workbench/services/themes/browser/fileIconThemeData.ts
++++ b/src/vs/workbench/services/themes/browser/fileIconThemeData.ts
+@@ -337,6 +337,10 @@ export class FileIconThemeLoader {
+ 
+ 				const languageIds = associations.languageIds;
+ 				if (languageIds) {
++					// Material Icon Theme has no Blood icon. Reuse its red gem until it does.
++					if (id.endsWith('-material-icon-theme') && !languageIds.blood && languageIds.ruby) {
++						languageIds.blood = languageIds.ruby;
++					}
+ 					if (!languageIds.jsonc && languageIds.json) {
+ 						languageIds.jsonc = languageIds.json;
+ 					}

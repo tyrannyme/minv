@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "Node16",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "outDir": "out",
+    "paths": {
+      "vscode-languageclient/node": ["../json-language-features/node_modules/vscode-languageclient/lib/node/main"]
+    }
+  },
+  "include": ["src/**/*", "../../src/vscode-dts/vscode.d.ts"]
+}

@@ -1,0 +1,4 @@
+src/**
+esbuild.mts
+tsconfig.json
+out/**

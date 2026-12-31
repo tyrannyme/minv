@@ -1,0 +1,44 @@
+{
+  "name": "blood",
+  "displayName": "Blood",
+  "description": "Blood syntax and language tools. Grammar and language configuration from anomalyco/blood@aa64b49356779b30a746c8f324cce5b77333f4bd (editors/textmate).",
+  "version": "1.0.0",
+  "publisher": "minv",
+  "license": "MIT",
+  "engines": { "vscode": "^1.91.0" },
+  "categories": ["Programming Languages"],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": "limited", "description": "Only syntax highlighting and editing rules are available until you trust the workspace." },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "languages": [{
+      "id": "blood",
+      "aliases": ["Blood"],
+      "extensions": [".blood"],
+      "firstLine": "^#!.*(?:/|\\s)blood(?:\\s|$)",
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [
+      { "language": "blood", "scopeName": "source.blood", "path": "./blood.tmLanguage.json" },
+      {
+        "scopeName": "markdown.blood.codeblock",
+        "path": "./blood.markdown.tmLanguage.json",
+        "injectTo": ["text.html.markdown"],
+        "embeddedLanguages": { "meta.embedded.block.blood": "blood" }
+      }
+    ],
+    "configuration": {
+      "title": "Blood",
+      "properties": {
+        "blood.path": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "Absolute path to the Blood executable. Leave empty to search PATH and ~/.local/bin on Linux. Reload the window after changing this setting."
+        }
+      }
+    }
+  }
+}
